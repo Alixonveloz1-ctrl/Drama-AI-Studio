@@ -855,14 +855,15 @@ test('video: el audio prohíbe también gritos y jadeos, y el negativo los lista
   const u = universoValido();
   const p = V.promptVideo({ movimiento: 'Lin Feng shouts at the guard.' }, u.escenarios[0]);
   assert.ok(p.endsWith(V.AUDIO));
-  assert.match(V.AUDIO, /^AUDIO: NO voice dialogue, NO narration, NO singing, NO human speech of any kind\. ONLY the diegetic sound of this shot/);
+  assert.match(V.AUDIO, /^AUDIO — RICH SOUND DESIGN, NO VOICES: NO voice dialogue, NO narration, NO singing, NO human speech of any kind, in any language\./);
+  assert.match(V.AUDIO, /RICH, DETAILED and PROMINENT/, 'los efectos se piden realzados: el montaje trabaja con ellos');
   assert.match(V.AUDIO, /no screams, shouts, yells, gasps/);
   const n = V.negativoVideo({ movimiento: '' }, u.escenarios[0]);
   assert.match(n, /screaming, shouting/);
   assert.match(n, /see-through clothing/);
 });
 
-test('video: Veo dice el texto exacto de la toma en español (diálogo en pantalla; pensamiento y Sistema en off)', () => {
+test('video: la toma actúa su texto en silencio y ninguna voz suena en el clip (diálogo articulado; pensamiento y Sistema con la boca cerrada)', () => {
   const u = universoValido();
   const datos = { universo: u };
   const escena = { lineas: [
@@ -874,7 +875,8 @@ test('video: Veo dice el texto exacto de la toma en español (diálogo en pantal
   assert.equal(V.tipoDeAncla(escena, { ancla: 'Si me quedo' }), 'pensamiento');
   assert.equal(V.tipoDeAncla(escena, { ancla: 'Misión cumplida' }), 'sistema');
   assert.equal(V.tipoDeAncla(escena, { ancla: 'palabras que no están' }), '');
-  // Diálogo: quien habla, qué dice (su pedazo exacto) y en qué idioma.
+  // Diálogo: quien actúa, qué articula su boca (su pedazo exacto) y en
+  // silencio — la voz la pone el paquete en el montaje.
   const vozD = V.vozDelPlano(datos, escena, { ancla: 'Te lo digo claro' });
   assert.equal(vozD.tipo, 'dialogo');
   assert.equal(vozD.nombre, 'Lin Feng');
@@ -883,35 +885,36 @@ test('video: Veo dice el texto exacto de la toma en español (diálogo en pantal
   // La descripción de voz del personaje es LA MISMA en diálogo y en
   // pensamiento: es la regla del dueño, una sola voz por personaje.
   assert.equal(V.vozDelPlano(datos, escena, { ancla: 'Si me quedo' }).descripcion, vozD.descripcion);
-  assert.match(V.promptVideo({ movimiento: 'Lin Feng speaks.' }, u.escenarios[0], { voz: vozD }), /THE VOICE IS ALWAYS THIS EXACT VOICE/);
+  assert.ok(!V.promptVideo({ movimiento: 'Lin Feng speaks.' }, u.escenarios[0], { voz: vozD }).includes('SPOKEN DIALOGUE'), 'ya no se pide diálogo hablado');
   const habla = V.promptVideo({ movimiento: 'Lin Feng speaks.' }, u.escenarios[0], { voz: vozD });
-  assert.match(habla, /SPOKEN DIALOGUE — CRITICAL: Lin Feng speaks ALOUD/);
-  assert.match(habla, /saying EXACTLY these words and nothing else: "Te lo digo claro"/);
-  assert.ok(habla.endsWith(V.AUDIO_HABLA), 'con voz, el audio es la voz en español más los efectos');
-  assert.ok(!V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }).includes('talking,'), 'en diálogo no se prohíbe hablar');
+  assert.match(habla, /SILENT DIALOGUE PERFORMANCE — CRITICAL: Lin Feng performs this line as PURE ACTING/);
+  assert.match(habla, /the mouth articulates EXACTLY these words: "Te lo digo claro"/);
+  assert.match(habla, /COMPLETELY SILENT/, 'la actuación es en silencio: la voz la pone el paquete');
+  assert.ok(habla.endsWith(V.AUDIO), 'el audio es solo ambiente y efectos realzados, sin voces');
+  assert.ok(!V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }).includes('talking,'), 'en diálogo no se prohíbe «talking» a secas: la boca SÍ se mueve');
+  assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }), /audible speech/, 'pero el SONIDO del habla sí se prohíbe');
   assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }), /chinese speech/, 'el habla en otro idioma sí se prohíbe');
-  // Pensamiento: voz en off del protagonista, boca cerrada en pantalla.
+  // Pensamiento: boca cerrada en pantalla y ninguna voz en el clip.
   const vozP = V.vozDelPlano(datos, escena, { ancla: 'Si me quedo' });
   assert.equal(vozP.tipo, 'pensamiento');
   const piensa = V.promptVideo({ movimiento: 'Lin Feng thinks.' }, u.escenarios[0], { voz: vozP });
-  assert.match(piensa, /VOICE-OVER NARRATION — CRITICAL/);
+  assert.match(piensa, /INNER THOUGHT SHOT — CRITICAL/);
   assert.match(piensa, /NO SPEAKING PERFORMANCE/, 'en pantalla nadie habla');
   assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozP }), /talking, speech, dialogue/, 'en off, hablar en pantalla sí se prohíbe');
-  assert.ok(!V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozP }).includes('voice-over'), 'pero la narración en off no se prohíbe');
-  // Sistema: voz sintética en off con su texto.
+  // Sistema: nadie habla y ninguna voz suena; el anuncio lo pone el paquete.
   const vozS = V.vozDelPlano(datos, escena, { ancla: 'Misión cumplida' });
   assert.equal(vozS.tipo, 'sistema');
   assert.equal(vozS.nombre, 'The System');
   assert.equal(vozS.texto, 'Misión cumplida');
   assert.equal(vozS.descripcion, V.VOZ_SISTEMA, 'el Sistema también tiene una sola voz fija');
-  assert.match(V.VOZ_SISTEMA, /WOMAN's synthetic system voice/, 'el sexo de la voz del Sistema va escrito: sin él, Veo lo sorteaba en cada clip');
+  assert.match(V.VOZ_SISTEMA, /WOMAN's synthetic system voice/, 'el sexo de la voz del Sistema va escrito: es la voz que usa el paquete');
   assert.match(V.VOZ_SISTEMA, /never a male voice/);
-  assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozS }), /male system voice/, 'la voz de hombre se prohíbe en los planos del Sistema');
-  assert.match(V.promptVideo({ movimiento: 'A panel glows.' }, u.escenarios[0], { voz: vozS }), /SYSTEM VOICE-OVER — CRITICAL/);
+  assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozS }), /talking, speech, dialogue/, 'en los planos del Sistema nadie habla en pantalla ni suena voz alguna');
+  assert.match(V.promptVideo({ movimiento: 'A panel glows.' }, u.escenarios[0], { voz: vozS }), /SYSTEM ANNOUNCEMENT SHOT — CRITICAL/);
   // Sin línea localizada: sin voz, solo efectos, como siempre.
   assert.equal(V.vozDelPlano(datos, escena, { ancla: 'palabras que no están' }), null);
   const neutro = V.promptVideo({ movimiento: 'Lin Feng stands.' }, u.escenarios[0]);
-  assert.ok(neutro.endsWith(V.AUDIO) && !neutro.includes('SPOKEN DIALOGUE') && !neutro.includes('VOICE-OVER'));
+  assert.ok(neutro.endsWith(V.AUDIO) && !neutro.includes('SILENT DIALOGUE') && !neutro.includes('INNER THOUGHT'));
 });
 
 test('video: el prompt lleva el contexto completo del plano (reparto, posiciones, destinatario y final fijo)', () => {
@@ -929,7 +932,7 @@ test('video: el prompt lleva el contexto completo del plano (reparto, posiciones
   assert.equal(voz.destinatario?.nombre, 'Wang Hu', 'el destinatario es quien habló justo antes');
   const conDestino = V.promptVideo({ movimiento: 'Lin Feng points at Wang Hu.' }, u.escenarios[0], { voz });
   assert.match(conDestino, /talking TO Wang Hu/);
-  assert.match(conDestino, /Nobody else speaks/, 'la línea no se reparte: los demás callan');
+  assert.match(conDestino, /every other character in the shot keeps their mouth closed/, 'la línea no se reparte: los demás callan');
   // Contexto: reparto con identidades, posiciones (el estado que el
   // director ya escribe) e identidad cerrada para todo el clip.
   const plano = { personajes: ['c1', 'c2'], presentes: ['c1', 'c2'], encuadre: 'medio',
@@ -1166,9 +1169,9 @@ test('video: en pensamiento la narración no sale de nadie en pantalla (labios q
   ] };
   const vozP = V.vozDelPlano(datos, escena, { ancla: 'Si me rindo ahora' });
   const piensa = V.promptVideo({ movimiento: 'Lin Feng looks down.' }, u.escenarios[0], { voz: vozP });
-  assert.match(piensa, /voice INSIDE Lin Feng's head/, 'la narración es una voz dentro de la cabeza');
+  assert.match(piensa, /NO voice is heard in this clip/, 'en el clip no suena ninguna voz: el pensamiento lo pone el paquete');
   assert.match(piensa, /lips pressed together and perfectly still/, 'labios pegados y quietos todo el clip');
-  assert.ok(piensa.endsWith(V.AUDIO_EN_OFF), 'el audio se describe como voz en off que no sale de nadie visible');
+  assert.ok(piensa.endsWith(V.AUDIO), 'el audio es solo ambiente y efectos');
   assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozP }), /lip movement/, 'el movimiento de labios va prohibido por su nombre');
   const vozD = V.vozDelPlano(datos, escena, { ancla: 'Ríndete de una vez' });
   assert.ok(!V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }).includes('lip movement'), 'en diálogo la boca SÍ se mueve: no se prohíbe');

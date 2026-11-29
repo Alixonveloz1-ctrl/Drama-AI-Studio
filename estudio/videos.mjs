@@ -10,19 +10,22 @@
 //    En video el ángulo ya lo fija el primer fotograma; pedir «no mires a
 //    cámara, usa ángulos laterales» obligaba a mover la cámara y peleaba con
 //    «no muevas la cámara». De ahí venía la deriva a primer plano.
-//  · La voz de cada toma la dice el propio Veo, en español y con el texto
-//    exacto de esa toma (decisión del dueño del 2026-11-03, que sustituye
-//    a la boca muda): pedirle boca hablando SIN voz no funcionó — con la
-//    boca articulando, Veo inventaba el diálogo, y lo inventaba en chino.
-//    Dándole las palabras escritas en español ya no inventa: dice su
-//    pedazo de línea (el ancla), y la línea se completa corte a corte.
-//    El dueño monta a mano en CapCut: ahí puede quitar solo la voz del
-//    clip (conservando efectos) y poner la voz de Chirp del paquete, o
-//    quedarse la de Veo si le suena mejor. El montaje automático NO se
-//    toca: esto es solo la generación del video.
-//  · Pensamiento: voz en off del personaje, con la boca cerrada en
-//    pantalla. Sistema: voz sintética en off. Sin línea (ancla de acción
-//    pura): solo ambiente y efectos, como siempre.
+//  · La voz de cada toma NO la pone el modelo de video (decisión del
+//    dueño del 2026-11-29, que sustituye a la del 2026-11-03): en
+//    diálogo, el personaje ACTÚA su pedazo de línea — la boca articula
+//    las palabras exactas — pero en SILENCIO: el audio del clip trae
+//    solo el ambiente y los efectos, realzados, y las voces las pone
+//    después el paquete de voces, como en el montaje. Historia: la boca
+//    muda se probó primero con Veo 3.1 Lite y Veo inventaba el diálogo
+//    en chino; por eso el 2026-11-03 se pasó a que Veo dijera el texto.
+//    La prueba se repite ahora porque el modelo en uso es Omni y
+//    porque, si alguna toma sale con voz inventada, esa voz se le
+//    quita conservando los efectos (separación de voz) sin perder la
+//    toma. El montaje automático NO se toca: esto es solo la
+//    generación del video.
+//  · Pensamiento y Sistema: nadie habla en pantalla y en el clip no se
+//    oye voz alguna; su voz (la del paquete) se añade en el montaje.
+//    Sin línea (ancla de acción pura): solo ambiente y efectos.
 //  · Sin encadenado de fotogramas: ni el último fotograma del plano
 //    siguiente ni fotogramas sacados del MP4 (nota final de la especificación).
 // ════════════════════════════════════════════════════════════════
@@ -76,26 +79,29 @@ export function descripcionVoz(p) {
 // arreglaba porque la descripción seguía ambigua.
 export const VOZ_SISTEMA = "a WOMAN's synthetic system voice — always a female voice, never a male voice — youthful, clear and slightly robotic, flat, even and emotionless, neutral Latin American Spanish accent, measured pace";
 
-// La voz de la toma: el texto exacto que Veo tiene que decir es el ancla
-// del plano (el pedazo de la línea que le corresponde), en español.
+// La actuación de voz de la toma: el ancla del plano (el pedazo de la
+// línea que le corresponde) es lo que la boca articula en diálogo — en
+// silencio, sin que se oiga ninguna voz (decisión del 2026-11-29).
 export const bloqueVoz = voz => {
   const texto = String(voz.texto || '').replace(/"/g, '').trim();
   if (voz.tipo === 'dialogo') {
-    // A quién se lo dice: sin destinatario, Veo le hacía decir la línea a
-    // la persona que tenía al lado, aunque la línea respondiera a otra
-    // (visto en vivo: la muchacha le preguntaba al malo lo que era para
-    // el protagonista). Y los demás callados: si no, Veo reparte la línea.
+    // A quién se lo dice: sin destinatario, el personaje actuaba la
+    // línea hacia la persona que tenía al lado, aunque la línea
+    // respondiera a otra (visto en vivo: la muchacha le preguntaba al
+    // malo lo que era para el protagonista). Y los demás con la boca
+    // cerrada: si no, el modelo reparte la actuación entre todos.
     const d = voz.destinatario;
-    const aQuien = d ? ` ${voz.nombre} is talking TO ${d.nombre}${d.identidad ? ` (${d.identidad})` : ''}: ${voz.nombre} looks at ${d.nombre} while speaking, and the words are meant for ${d.nombre} alone, not for anyone else in the shot.` : '';
-    return `SPOKEN DIALOGUE — CRITICAL: ${voz.nombre} speaks ALOUD in this shot, in neutral Latin American Spanish, saying EXACTLY these words and nothing else: "${texto}".${aQuien} Only ${voz.nombre} speaks, the mouth articulates these exact words, and all speech is in Spanish only — never Chinese, never English. Nobody else speaks: every other character in the shot keeps their mouth closed and only listens and reacts in silence. THE VOICE IS ALWAYS THIS EXACT VOICE (the same voice in every shot of this character): ${voz.descripcion}.`;
+    const aQuien = d ? ` ${voz.nombre} is talking TO ${d.nombre}${d.identidad ? ` (${d.identidad})` : ''}: ${voz.nombre} looks at ${d.nombre} while performing the line, and the words are meant for ${d.nombre} alone, not for anyone else in the shot.` : '';
+    return `SILENT DIALOGUE PERFORMANCE — CRITICAL: ${voz.nombre} performs this line as PURE ACTING: the mouth articulates EXACTLY these words: "${texto}" — but the performance is COMPLETELY SILENT. The words are only mouthed, never heard: no voice, no speech, no whisper, no sound at all comes out of the mouth. The character talks with face, eyes, hands and body like in a real conversation and the lips shape every word, while the soundtrack carries NO speech of any kind.${aQuien} Only ${voz.nombre} performs speaking; every other character in the shot keeps their mouth closed and only listens and reacts in silence. Every human voice is recorded separately and added later.`;
   }
-  // Pensamiento: la narración es una voz DENTRO de la cabeza, que no
-  // sale de nadie en pantalla. Aun así Veo movía los labios en algunos
+  // Pensamiento: es un pensamiento del personaje, y su voz la pone el
+  // paquete en el montaje. En el clip no se oye voz alguna y nadie
+  // habla en pantalla. Aun así el modelo movía los labios en algunos
   // planos (visto en vivo por el dueño), así que la orden va reforzada
   // por todos lados: labios pegados y quietos, reacción solo con ojos
   // y cejas, y la lista de prohibidos suma el movimiento de labios.
-  if (voz.tipo === 'pensamiento') return `VOICE-OVER NARRATION — CRITICAL: this narration is a voice INSIDE ${voz.nombre}'s head — it is NOT spoken by anyone on screen and it does not come out of any visible person's mouth. Nobody speaks on screen in this shot: every mouth stays completely closed for the entire clip, lips pressed together and perfectly still, not even a slight parting or a single lip movement, while the voice-over of ${voz.nombre} narrates in neutral Latin American Spanish, saying EXACTLY these words and nothing else: "${texto}". The faces react only with eyes, brow and breathing. The voice-over is in Spanish only — never Chinese, never English. THE VOICE IS ALWAYS THIS EXACT VOICE, the same voice ${voz.nombre} speaks aloud with: ${voz.descripcion}.`;
-  return `SYSTEM VOICE-OVER — CRITICAL: nobody speaks on screen and nobody moves their lips: a disembodied synthetic system voice, laid over the picture, announces in neutral Latin American Spanish, saying EXACTLY these words and nothing else: "${texto}". Spanish only — never Chinese, never English. THE SYSTEM VOICE IS ALWAYS THE SAME VOICE: ${voz.descripcion}.`;
+  if (voz.tipo === 'pensamiento') return `INNER THOUGHT SHOT — CRITICAL: this shot belongs to a thought of ${voz.nombre}, and its voice is recorded separately and added later: NO voice is heard in this clip and nobody speaks on screen. Every mouth stays completely closed for the entire clip, lips pressed together and perfectly still, not even a slight parting or a single lip movement. The faces react only with eyes, brow and breathing. The soundtrack carries ONLY ambience and sound effects.`;
+  return `SYSTEM ANNOUNCEMENT SHOT — CRITICAL: nobody speaks on screen, nobody moves their lips and NO voice is heard in this clip: the system announcement is recorded separately and added later. The soundtrack carries ONLY ambience and sound effects.`;
 };
 export const SIN_HABLA = 'NO SPEAKING PERFORMANCE: no character speaks aloud in this shot: mouths stay closed with lips pressed together and perfectly still — no lip movement, no mouth opening, no parting lips; the character reacts, listens or thinks with eyes and brow only.';
 
@@ -174,9 +180,10 @@ export const bloqueContexto = c => {
   return `CAST AND STAGING — the ground truth of this shot; the animation must respect it exactly: ${lista ? `Who is visible: ${lista.split('\n').join(' ')} ` : ''}${c.estado ? `Where everyone is at this instant: ${c.estado} ` : ''}IDENTITY LOCK: every person keeps the EXACT face, body, sex, hair and clothes of the first frame for the entire clip${identidades ? `: ${identidades}` : ''}. Nobody turns into a different person, nobody changes sex, no face morphs or swaps.`;
 };
 
-// La voz que pide este plano: la línea cuya ancla lo ancla, el nombre de
-// quien la dice y el texto exacto a decir (el ancla, su pedazo de línea).
-// Sin línea localizada no se pide voz: solo ambiente y efectos.
+// La línea que actúa este plano: la línea cuya ancla lo ancla, el nombre
+// de quien la actúa y el texto exacto a articular (el ancla, su pedazo
+// de línea). Sin línea localizada no se actúa ninguna: solo ambiente y
+// efectos.
 export function vozDelPlano(datos, escena, plano) {
   const linea = lineaDeAncla(escena, plano);
   if (!linea || !['dialogo', 'pensamiento', 'sistema'].includes(linea.tipo)) return null;
@@ -200,19 +207,15 @@ export function vozDelPlano(datos, escena, plano) {
 }
 export const ENCUADRE_BLOQUEADO = 'FRAMING — LOCKED: the first frame sets the camera position, the lens and the shot size for the ENTIRE clip. Hold that exact framing from first frame to last: same distance to the subject, same lens, same shot size, same headroom, same amount of the room visible. The camera sits on a locked tripod unless the SHOT MOTION line names a camera move — if it names none, there is no zoom, no push-in, no pull-back and no reframing at any point.';
 export const ESTILO = 'STYLE — ABSOLUTELY MANDATORY: preserve the exact rendering of the first frame, pixel for pixel in look. Do not restyle it, do not turn it into animation, illustration or a videogame cinematic while moving.';
-// El texto literal de la especificación y, detrás, una frase añadida: Veo
-// cumplía «sin habla» pero metía gritos, jadeos y risas (lo vio el dueño).
-// Toda voz humana, también un grito, la pone después la voz del personaje.
-export const AUDIO = 'AUDIO: NO voice dialogue, NO narration, NO singing, NO human speech of any kind. ONLY the diegetic sound of this shot: ambience of the location and the sound effects of the action actually visible in frame. NO human vocal sounds at all either: no screams, shouts, yells, gasps, grunts, groans, moans, sighs, laughter, crying, sobbing or heavy breathing — even if a character opens their mouth, the soundtrack carries only ambience and object sounds; every human voice is added later.';
-// Cuando la toma lleva voz (la dice Veo, con su texto exacto), el audio es
-// esa voz en español MÁS los efectos del plano — el dueño separa la voz en
-// CapCut si prefiere la de Chirp. Lo que sigue prohibido es cualquier otra
-// voz y cualquier otro idioma: ahí venía el chino inventado.
-export const AUDIO_HABLA = 'AUDIO: the spoken words written above, in Spanish, PLUS the diegetic sound of this shot: ambience of the location and the sound effects of the action actually visible in frame. NO other voices, NO extra words beyond the quoted text, NO speech in any other language, NO singing and NO added music.';
-// Cuando la voz va EN OFF (pensamiento o Sistema), el audio lo dice
-// también así: una narración que no sale de nadie en pantalla, para que
-// Veo no la cosa a la boca de quien se ve.
-export const AUDIO_EN_OFF = 'AUDIO: a disembodied voice-over narration in Spanish (the words written above) that does NOT come from anyone visible on screen and matches no visible mouth, PLUS the diegetic sound of this shot: ambience of the location and the sound effects of the action actually visible in frame. NO on-screen speech, NO other voices, NO extra words beyond the quoted text, NO speech in any other language, NO singing and NO added music.';
+// El audio de TODOS los clips: solo ambiente y efectos, sin ninguna
+// voz (decisión del 2026-11-29). Y los efectos van REALZADOS a
+// propósito: el dueño monta con los efectos de la propia toma, así que
+// el diseño de sonido tiene que venir rico y claro de fábrica — cada
+// acción visible con su sonido, como una escena con diseño de sonido
+// profesional. Los sonidos vocales sueltos (gritos, jadeos, risas)
+// siguen prohibidos: el modelo cumplía «sin habla» pero los metía (lo
+// vio el dueño), y también son voz humana: la pone después el paquete.
+export const AUDIO = 'AUDIO — RICH SOUND DESIGN, NO VOICES: NO voice dialogue, NO narration, NO singing, NO human speech of any kind, in any language. The soundtrack is ONLY the diegetic sound of this shot, and it must be RICH, DETAILED and PROMINENT, like a professionally sound-designed scene: the ambience of the location PLUS the clear sound of every visible action and object — footsteps on the actual floor surface, clothing rustle, doors opening and closing, glasses and objects being handled, chairs, paper, water, street sounds, whatever is truly in frame — each sound crisp and easy to hear. NO human vocal sounds at all: no screams, shouts, yells, gasps, grunts, groans, moans, sighs, laughter, crying, sobbing or heavy breathing — even while a character moves the mouth as if speaking, the soundtrack carries only ambience and object sounds; every human voice is added later. NO added music.';
 
 // Del estudio de anime: Veo trata la lluvia como una capa de partículas de
 // pantalla completa y la extendía por todo el plano, también dentro de un
@@ -241,10 +244,12 @@ export function promptVideo(plano, escenario, opciones = {}) {
     : 'MOTION — CRITICAL: subtle cinematic movement only, for the ENTIRE clip. Gentle breathing, small natural gestures (head tilt, eye blink, hand movement). Characters stay in position — NO jumping, NO teleporting, NO sudden changes, NO walking away, NO leaving the frame. Smooth and natural, like a live-action drama series, and the final frame shows the same people in the same positions as the staging describes.';
   const lugar = escenario ? `SETTING — already built into the input image, do not redesign it: ${primeraFrase(escenario.description || escenario.descripcion || escenario.nombre)}.` : '';
   const clima = CLIMA + (escenario?.interior ? CLIMA_INTERIOR : '');
-  // voz: la línea que esta toma dice, con su texto exacto (la decide
-  // videoPlano a partir del ancla). Diálogo: habla en pantalla.
-  // Pensamiento y Sistema: voz en off con la boca cerrada (SIN_HABLA lo
-  // refuerza). Sin voz localizada: actuación neutra, solo efectos.
+  // voz: la línea que esta toma actúa, con su texto exacto (la decide
+  // videoPlano a partir del ancla). Diálogo: la boca articula el texto
+  // en silencio. Pensamiento y Sistema: boca cerrada (SIN_HABLA lo
+  // refuerza) y ninguna voz en el audio. Sin voz localizada: actuación
+  // neutra, solo efectos. El audio es SIEMPRE el mismo bloque: ambiente
+  // y efectos realzados, sin voces.
   const voz = opciones.voz || null;
   const bloqueHabla = voz
     ? (voz.tipo === 'dialogo' ? bloqueVoz(voz) : SIN_HABLA + ' ' + bloqueVoz(voz))
@@ -259,7 +264,7 @@ export function promptVideo(plano, escenario, opciones = {}) {
     ACTUACION,
     bloqueHabla,
     `SHOT MOTION: ${movimiento ? movimiento.replace(/\.$/, '') : 'the characters hold their positions with small natural movement'}.`,
-    voz ? (voz.tipo === 'dialogo' ? AUDIO_HABLA : AUDIO_EN_OFF) : AUDIO,
+    AUDIO,
   ].filter(Boolean).join(' ');
 }
 
@@ -271,13 +276,16 @@ export function negativoVideo(plano, escenario, opciones = {}) {
     'text, letters, subtitles, captions, watermark, logo, timestamp, letterboxing, black bars, split screen',
     'character facing the camera, eye contact with the camera, posing for the camera',
     'anime, cartoon, illustration, cel shading, videogame cutscene',
-    // La voz de la toma la dice Veo en español: en diálogo no se prohíbe
-    // hablar (la boca lo está diciendo); en voz en off no se prohíbe la
-    // narración, pero sí que alguien hable EN pantalla. En los tres casos
-    // se prohíbe el habla en otro idioma, que era el fallo (chino), y los
-    // sonidos vocales sueltos siguen prohibidos siempre.
+    // Ninguna toma lleva voz audible (decisión del 2026-11-29): en
+    // diálogo se prohíbe el SONIDO del habla, pero NO el movimiento de
+    // la boca — la boca SÍ articula la línea, en silencio; prohibir
+    // «talking» a secas dejaba la boca quieta (visto con Veo). En
+    // pensamiento y Sistema se prohíbe además hablar en pantalla en
+    // cualquier forma. El habla en otro idioma va prohibida siempre,
+    // que era el fallo histórico (chino inventado), y los sonidos
+    // vocales sueltos siguen prohibidos en todos los casos.
     opciones.voz?.tipo === 'dialogo'
-      ? 'singing, screaming, shouting, yelling, gasping, grunting, groaning, moaning, sighing, laughing, crying, sobbing, heavy breathing, human vocal sounds, chinese speech, english speech, foreign language dialogue'
+      ? 'audible speech, spoken dialogue, audible human voice, voice-over, narration, singing, screaming, shouting, yelling, gasping, grunting, groaning, moaning, sighing, laughing, crying, sobbing, heavy breathing, human vocal sounds, chinese speech, english speech, foreign language dialogue'
       : opciones.voz
         ? 'talking, speech, dialogue, singing, screaming, shouting, yelling, gasping, grunting, groaning, moaning, sighing, laughing, crying, sobbing, heavy breathing, human vocal sounds, chinese speech, english speech, foreign language dialogue'
         : 'talking, speech, dialogue, voice-over, narration, singing, screaming, shouting, yelling, gasping, grunting, groaning, moaning, sighing, laughing, crying, sobbing, heavy breathing, human vocal sounds',
@@ -296,7 +304,6 @@ export function negativoVideo(plano, escenario, opciones = {}) {
   // En voz en off (pensamiento o Sistema) nadie habla EN pantalla: el
   // movimiento de labios va prohibido por su nombre, que era el fallo.
   if (opciones.voz && opciones.voz.tipo !== 'dialogo') partes.push('lip movement, moving lips, mouth opening, lips parting, lip sync, mouth moving as if speaking');
-  if (opciones.voz?.tipo === 'sistema') partes.push('male system voice, male announcer voice, a man speaking, male voice-over');
   if (escenario?.interior) partes.push('rain streaks across the frame, rain in the foreground, weather particles over the characters, raindrops on the lens, indoor mist, indoor fog, wind blowing indoors, wet hair, wet clothing, water dripping from the ceiling');
   if (!CAMARA_ESCRITA.test(plano.movimiento || '')) partes.push('zoom in, zoom out, dolly in, push in, camera pull back, focal length change, shot size change, reframing, whip pan, orbiting camera, handheld shake');
   partes.push('cut to another shot, scene change, new character entering the frame, jump cut');
@@ -319,10 +326,11 @@ export async function videoPlano({ proyectoId, datos, escena, plano, control, av
   const nombreMotor = modeloVideo(datos).startsWith('gemini-omni-1.2-flash') ? 'Omni' : 'Veo';
   if (!plano.operacion?.nombre) {
     aviso?.(`Enviando a ${nombreMotor}…`);
-    // La voz de la toma: si el ancla cae en una línea, Veo dice su texto
-    // exacto en español (en pantalla si es diálogo; en off si es
-    // pensamiento o Sistema). Si no cae en ninguna línea, el plano va
-    // sin voz, solo con sus efectos.
+    // La actuación de la toma: si el ancla cae en una línea, el
+    // personaje la articula en silencio (diálogo) o va con la boca
+    // cerrada (pensamiento o Sistema); la voz la pone el paquete en el
+    // montaje. Si no cae en ninguna línea, el plano va solo con sus
+    // efectos.
     const voz = vozDelPlano(datos, escena, plano);
     const contexto = contextoDelPlano(datos, plano);
     const r = await pedirMedio('/api/video-inicio', {
