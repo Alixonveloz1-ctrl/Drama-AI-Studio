@@ -391,6 +391,12 @@ Al generar, el dueño elige:
 - **Cierre completo** — la historia termina.
 - **Cierre en suspenso** — queda un gancho explícito para el episodio siguiente.
 
+La duración también se elige al crear el drama (decisión del dueño, 2026-11-29): piloto de 30 segundos, prueba de 3 minutos y episodios de 5, 10, 15, 20 y 30 minutos. El plan del episodio usa los minutos reales elegidos (145 palabras por minuto) y parte el guion en bloques de unos 5 minutos (el de 30 sigue en 6 bloques, como siempre).
+
+### 6.5 Sorteo de identidad (nombres y caras)
+
+Queja del dueño (2026-11-29): en todos los dramas el protagonista se llamaba Leo y tenía la misma cara, también al importar un video de YouTube. El modelo, sin reglas, cae siempre en sus nombres y rostros favoritos. La app sortea la identidad de cada proyecto UNA vez, al crear el universo, y la guarda en el formulario (`sorteo`): 6 fichas de hombre y 6 de mujer de las listas de `estudio/nombres.mjs`, cada una con nombre, forma de cara, ojos, nariz, labios, pelo (según los rasgos elegidos) y un rasgo distintivo. El prompt del universo impone las fichas en orden dentro de cada sexo — el nombre tal cual, sin apellidos, y el aspecto construido desde los rasgos sorteados — y la validación del universo RECHAZA cualquier nombre recurrente fuera del sorteo. Excepción: un nombre que el dueño escribió en su propio concepto es canon y se conserva; si la historia viene de un video importado, el concepto no es del dueño y el sorteo manda sobre todo el reparto (la importación promete personajes nuevos).
+
 ---
 
 ## 7. Motor de guion
@@ -494,6 +500,8 @@ completo**. Donde el anime prohíbe el 3D, el drama lo pide.
 
 El contrato va **en inglés**, como primera parte del mensaje al modelo de imagen,
 para que enmarque todo lo que sigue.
+
+Desde el 2026-11-29 (decisión del dueño) el estilo visual se ELIGE al crear el drama y queda fijo para ese proyecto: **semirrealista** (el contrato original de esta sección, intacto), **realista** (fotografía real sin retoque de portada), **3D** (animación tridimensional cinematográfica) o **anime** (anime 2D de trazo limpio). Junto a él se eligen los **rasgos del reparto**: asiáticos u occidentales. El servidor guarda un contrato por combinación estilo × rasgos y aplica el que viaja con cada petición; sin elección (proyectos anteriores) manda el original. En los cuatro estilos el reparto es de BELLEZA EXTREMA por regla del dueño — mujeres preciosas, de cuerpos voluptuosos y perfectos, y hombres muy guapos —: lo que cambia entre estilos es solo el acabado.
 
 ### 9.1 Texto del contrato (literal)
 
@@ -813,11 +821,13 @@ Consecuencias y límites:
 
 ## 14. Audio
 
-### 14.1 Voces — dos motores, Chirp por defecto
+### 14.1 Voces — dos motores, Gemini 3.8 por defecto
 
 - El motor se elige en Personajes (`ajustes.motorVoz`) y el predeterminado es
-  **Chirp 3 HD** (decisión del dueño: el Gemini de antes salía con pausas raras
-  y derivaba de tono entre llamadas). El otro motor entra solo a mano.
+  **Gemini 3.8 Flash TTS** (decisión del dueño, 2026-11-29: el 3.8 entró como
+  segundo motor el 2026-11-12 y, tras probarlo, él lo adoptó como el de
+  siempre). **Chirp 3 HD** queda como opción expresa por proyecto. Sin motor
+  en la petición, el servidor aplica el mismo predeterminado.
 - **Chirp 3 HD**: las voces se piden a Google, no se escriben en el código. El
   estudio de anime tenía una lista a mano y estaba mal: ofrecía una voz que no
   existe y solo cuatro de las muchas disponibles. **Un endpoint pregunta qué
@@ -1155,7 +1165,7 @@ Una versión está lista cuando:
 - Las operaciones de Veo iniciadas sobreviven a una recarga.
 - No existe ningún botón de aprobar.
 - No existe ninguna pantalla de coste.
-- El contrato de estilo semirrealista es el predeterminado y no se puede sustituir.
+- El contrato de estilo del proyecto — el elegido al crearlo; semirrealista por defecto — manda en todas sus imágenes y no se sustituye a mitad de proyecto.
 - Ningún error de referencia genera en silencio sin identidad.
 - El montador no usa el mismo clip dos veces seguidas.
 - Los clips se retiman sin bucle; las imágenes fijas reciben movimiento de cámara.
