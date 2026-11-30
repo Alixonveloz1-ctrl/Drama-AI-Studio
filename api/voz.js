@@ -98,8 +98,9 @@ module.exports = puerta({ metodos: ['GET', 'POST'] }, async (req, { google }) =>
   const destino = medios.rutaMedio(b.proyecto, b.clave, 'wav');
   const voz = String(b.voz || '');
   // El motor lo elige el dueño en Personajes (ajustes.motorVoz). Sin motor
-  // en la petición, Chirp: lo de siempre.
-  const esGemini = b.motor === 'gemini';
+  // en la petición, Gemini 3.8 Flash TTS: es el predeterminado desde el
+  // 2026-11-29 por decisión del dueño; Chirp solo si se pide expresamente.
+  const esGemini = b.motor !== 'chirp';
   if (esGemini) {
     if (!VOCES_GEMINI.some(v => v.nombre === voz)) throw new ErrorEstudio('Esa voz no es del motor Gemini: elige una de su lista.', { estado: 400, tipo: 'peticion' });
   } else if (!VOZ.test(voz)) throw new ErrorEstudio('Falta la voz de este tramo.', { estado: 400, tipo: 'peticion' });
