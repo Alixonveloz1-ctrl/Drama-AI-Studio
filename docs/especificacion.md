@@ -397,6 +397,8 @@ La duración también se elige al crear el drama (decisión del dueño, 2026-11-
 
 Queja del dueño (2026-11-29): en todos los dramas el protagonista se llamaba Leo y tenía la misma cara, también al importar un video de YouTube. El modelo, sin reglas, cae siempre en sus nombres y rostros favoritos. La app sortea la identidad de cada proyecto UNA vez, al crear el universo, y la guarda en el formulario (`sorteo`): 6 fichas de hombre y 6 de mujer de las listas de `estudio/nombres.mjs`, cada una con nombre, forma de cara, ojos, nariz, labios, pelo (según los rasgos elegidos) y un rasgo distintivo. El prompt del universo impone las fichas en orden dentro de cada sexo — el nombre tal cual, sin apellidos, y el aspecto construido desde los rasgos sorteados — y la validación del universo RECHAZA cualquier nombre recurrente fuera del sorteo. Excepción: un nombre que el dueño escribió en su propio concepto es canon y se conserva; si la historia viene de un video importado, el concepto no es del dueño y el sorteo manda sobre todo el reparto (la importación promete personajes nuevos).
 
+**El botón «Usar mi concepto tal cual»** (decisión del dueño, 2026-11-29): las tres ideas sirven para desarrollar un concepto vago, pero reescriben uno detallado y se alejan de él. Bajo el botón de las ideas, el formulario ofrece crear la historia directamente desde el concepto del dueño: su texto ES la idea elegida y se crea el universo desde ahí, con el formulario entero (público, género, subgéneros, formato, duración, cierre, estilo visual y rasgos). Con una historia importada de un video el botón no se muestra: el botón grande ya produce esa historia directa.
+
 ---
 
 ## 7. Motor de guion
