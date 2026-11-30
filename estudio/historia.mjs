@@ -64,7 +64,13 @@ function pintarAhora() {
   raiz.querySelector('#h-universo').innerHTML = htmlUniverso(d);
   raiz.querySelector('#h-guion').innerHTML = htmlGuion(d);
   actualizarPortada();
-  raiz.querySelectorAll('[data-accion]').forEach(b => { if (ocupado && !b.dataset.libre) b.disabled = true; });
+  // El barrido es simétrico: deshabilita mientras hay trabajo en curso
+  // y REHABILITA al terminar. Antes solo deshabilitaba, y como el
+  // formulario no se reconstruye (para no borrar lo escrito), un error
+  // que volvía al formulario — el aviso de «escribe primero tu
+  // concepto» del botón directo — dejaba sus botones muertos hasta
+  // recargar la página (visto en la verificación del 2026-11-29).
+  raiz.querySelectorAll('[data-accion]').forEach(b => { b.disabled = Boolean(ocupado && !b.dataset.libre); });
 }
 
 function actualizarPortada() {
