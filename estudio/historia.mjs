@@ -128,6 +128,8 @@ function htmlFormulario(d) {
     </div>
     <div id="h-form-estado"></div>
     <button type="button" class="btn ancho" data-accion="ideas" id="h-boton-ideas">Generar tres ideas</button>
+    ${f.importadaDe ? '' : `<button type="button" class="btn-sec ancho" data-accion="directo" id="h-boton-directo">Usar mi concepto tal cual</button>
+    <p class="nota">Si tu concepto ya está detallado, este botón crea la historia directamente con tu texto, sin pasar por las tres ideas: tu concepto ES la idea elegida. Vale con todo lo elegido arriba: público, género, subgéneros, formato, duración, estilo visual y rasgos.</p>`}
   </div>`;
 }
 
@@ -278,6 +280,7 @@ async function alPulsar(evento) {
     if (d0?.formulario?.importadaDe && !d0?.universo) return trabajar('formulario', 'Creando la historia de ese video', accionHistoriaImportada);
     return trabajar('formulario', 'Escribiendo tres ideas', accionIdeas);
   }
+  if (accion === 'directo') return trabajar('formulario', 'Creando la historia con tu concepto', accionConceptoDirecto);
   if (accion === 'inspiracion') return trabajar('formulario', 'Leyendo la historia de ese video', accionInspiracion);
   if (accion === 'quitar-importada') {
     const d = proyectoActual()?.datos;
@@ -385,6 +388,28 @@ async function accionHistoriaImportada(opciones) {
   });
   avisar('Guion terminado: es la historia del video, con personajes y lugares nuevos.', 'success');
   return '#h-guion';
+}
+
+// El camino directo del dueño (decisión suya, 2026-11-29): cuando su
+// concepto ya está detallado, las tres ideas lo reescriben y se alejan
+// de él. Este botón usa su concepto TAL CUAL como la idea elegida y
+// crea el universo desde ahí, con el formulario entero que leyó
+// (género, subgéneros, público, formato, duración, cierre, estilo
+// visual y rasgos viajan dentro de datos.formulario, como en las
+// demás rutas). Como el concepto es suyo, sus nombres son canon.
+async function accionConceptoDirecto(opciones) {
+  const formulario = leerFormulario();
+  if (!formulario.concepto) throw new Error('Escribe primero tu concepto en su casilla: este botón crea la historia directamente con ese texto.');
+  let p = proyectoActual();
+  if (!p) p = empezar({ version: 1, formulario });
+  p.datos.formulario = formulario;
+  const idea = { id: 'directa', titulo: (formulario.concepto.split('\n')[0] || 'Mi concepto').slice(0, 80), concepto: formulario.concepto };
+  p.datos.ideas = [idea];
+  p.datos.ideaElegida = 'directa';
+  await guardar();
+  await generarUniverso(p.datos, idea, opciones);
+  avisar('Universo y biblia listos: tu concepto, tal cual.', 'success');
+  return '#h-universo';
 }
 
 async function accionIdeas(opciones) {
