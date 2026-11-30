@@ -9,7 +9,7 @@
 //  · Abrir una pantalla solo lee; generar es siempre un botón.
 //  · Una acción principal por contexto.
 // ════════════════════════════════════════════════════════════════
-import { GENEROS, SUBGENEROS, PUBLICOS, FORMATOS, SUBGENEROS_ADULTOS, PARES_EXCLUYENTES } from './catalogo.mjs';
+import { GENEROS, SUBGENEROS, PUBLICOS, FORMATOS, SUBGENEROS_ADULTOS, PARES_EXCLUYENTES, DURACIONES, ESTILOS_VISUALES, RASGOS } from './catalogo.mjs';
 import { proyectoActual, empezar, guardar, abrir, cerrar, nombreDe } from './proyectos.mjs';
 import { generarIdeas, generarUniverso, escribirGuion, segundosDelEpisodio, validarBiblia } from './guion.mjs';
 import { crearControl, pedirTexto, parsearJSON } from './texto.mjs';
@@ -91,13 +91,13 @@ function cajaProgreso(donde) {
 
 // ─── Formulario ───
 function htmlFormulario(d) {
-  const f = d?.formulario || { publico: 'masculino', genero: 'transmigracion', subgeneros: [], formato: '9:16', duracion: 3, cierre: 'completo', concepto: '' };
+  const f = d?.formulario || { publico: 'masculino', genero: 'transmigracion', subgeneros: [], formato: '9:16', duracion: 3, estiloVisual: 'semirrealista', rasgos: 'asiaticos', cierre: 'completo', concepto: '' };
   if (d?.universo) {
     const g = GENEROS.find(x => x.valor === f.genero)?.etiqueta.split(' — ')[0];
     const pub = PUBLICOS.find(x => x.valor === f.publico)?.etiqueta.split(' — ')[0];
     const subs = f.subgeneros.map(s => SUBGENEROS.find(x => x.valor === s)?.etiqueta.replace(/^[^\p{L}]+/u, '')).filter(Boolean);
     return `<div class="seccion"><h3>${escapar(nombreDe(d))}</h3></div>
-      <p class="nota resumen-eleccion">${escapar(pub)} · ${escapar(g)}${subs.length ? ' · ' + escapar(subs.join(', ')) : ''} · ${f.formato} · ${f.duracion === 0.5 ? 'piloto de 30 s' : f.duracion === 3 ? 'prueba de 3 min' : '30 min'} · cierre ${f.cierre === 'suspenso' ? 'en suspenso' : 'completo'}</p>`;
+      <p class="nota resumen-eleccion">${escapar(pub)} · ${escapar(g)}${subs.length ? ' · ' + escapar(subs.join(', ')) : ''} · ${f.formato} · ${f.duracion === 0.5 ? 'piloto de 30 s' : f.duracion === 3 ? 'prueba de 3 min' : f.duracion + ' min'} · ${escapar((ESTILOS_VISUALES.find(x => x.valor === f.estiloVisual)?.etiqueta || 'Semirrealista').split(' (')[0])} · ${escapar((RASGOS.find(x => x.valor === f.rasgos)?.etiqueta || 'Asiáticos').split(' (')[0])} · cierre ${f.cierre === 'suspenso' ? 'en suspenso' : 'completo'}</p>`;
   }
   const opcion = (lista, actual) => lista.map(x => `<option value="${x.valor}"${String(x.valor) === String(actual) ? ' selected' : ''}>${escapar(x.etiqueta)}</option>`).join('');
   const chip = s => `<label class="chip${f.subgeneros.includes(s.valor) ? ' activo' : ''}"><input type="checkbox" value="${s.valor}"${f.subgeneros.includes(s.valor) ? ' checked' : ''}><span>${escapar(s.etiqueta)}</span></label>`;
@@ -112,10 +112,9 @@ function htmlFormulario(d) {
       <p class="nota" id="h-nota-familia" hidden>Con «Para toda la familia» no se pueden usar Ecchi, Harem, Harem inverso ni Gore.</p>
     </div>
     <label class="campo">Formato de pantalla<select name="formato">${opcion(FORMATOS, f.formato)}</select></label>
-    <label class="campo">Duración<select name="duracion">
-      <option value="0.5"${f.duracion === 0.5 ? ' selected' : ''}>Piloto de 30 segundos (prueba rápida)</option>
-      <option value="3"${f.duracion === 3 ? ' selected' : ''}>Prueba de 3 minutos</option>
-      <option value="30"${f.duracion === 30 ? ' selected' : ''}>Episodio de 30 minutos</option></select></label>
+    <label class="campo">Duración<select name="duracion">${opcion(DURACIONES, f.duracion)}</select></label>
+    <label class="campo">Estilo visual<select name="estiloVisual">${opcion(ESTILOS_VISUALES, f.estiloVisual)}</select></label>
+    <label class="campo">Rasgos del reparto<select name="rasgos">${opcion(RASGOS, f.rasgos)}</select></label>
     <label class="campo">Cierre<select name="cierre">
       <option value="completo"${f.cierre !== 'suspenso' ? ' selected' : ''}>Completo: la historia termina</option>
       <option value="suspenso"${f.cierre === 'suspenso' ? ' selected' : ''}>En suspenso: gancho para el siguiente episodio</option></select></label>
@@ -138,7 +137,7 @@ function leerFormulario() {
   return {
     publico: valor('publico'), genero: valor('genero'),
     subgeneros: [...form.querySelectorAll('.chip input:checked')].map(c => c.value),
-    formato: valor('formato'), duracion: Number(valor('duracion')), cierre: valor('cierre'),
+    formato: valor('formato'), duracion: Number(valor('duracion')), estiloVisual: valor('estiloVisual'), rasgos: valor('rasgos'), cierre: valor('cierre'),
     concepto: valor('concepto').trim(),
   };
 }
