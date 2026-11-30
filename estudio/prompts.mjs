@@ -5,7 +5,8 @@
 // estudio de anime ya corrigió con fallos reales. Aquí solo hay textos y su
 // montaje; la validación de lo que vuelve está en guion.mjs.
 // ════════════════════════════════════════════════════════════════
-import { GENEROS, SUBGENEROS, PUBLICOS, SUBGENEROS_ADULTOS } from './catalogo.mjs';
+import { GENEROS, SUBGENEROS, PUBLICOS, SUBGENEROS_ADULTOS, DURACIONES } from './catalogo.mjs';
+import { textoSorteo } from './nombres.mjs';
 
 export const PALABRAS_POR_MINUTO = 145;   // el ritmo de voz que usa el estudio de anime
 export const segundosDe = palabras => palabras / (PALABRAS_POR_MINUTO / 60);
@@ -85,7 +86,32 @@ export const REGLA_DE_CAPAS = 'REGLA DE CAPAS: cada subgénero seleccionado se t
 
 // Decisión del dueño: las mujeres salen hermosas y los hombres atractivos,
 // como en los dramas asiáticos de gran producción.
-export const REPARTO_ATRACTIVO = 'REPARTO CON EL ATRACTIVO DE UN DRAMA ASIÁTICO DE GRAN PRODUCCIÓN: las mujeres adultas son muy hermosas, con el aspecto de las actrices de los dramas coreanos y chinos de éxito (rasgos finos de idol, rostro en V, ojos grandes y luminosos, piel de porcelana impecable, pelo brillante, figura esbelta y atractiva, bien arregladas según su época y su oficio) y los hombres principales son atractivos como los galanes de esos dramas. En historias de hoy pueden llevar el pelo teñido (castaño, caoba, rubio) si encaja con el personaje. La belleza se mantiene aunque el personaje sea pobre o esté en apuros: el vestuario cuenta su situación, no la cara.';
+export const REPARTO_ATRACTIVO = 'REPARTO DE BELLEZA EXTREMA (regla del dueño, vigente en TODOS los estilos visuales): las mujeres adultas son preciosas, de una hermosura llamativa, con el aspecto de las actrices de los dramas coreanos y chinos de éxito (rasgos finos de idol, rostro armonioso, ojos grandes y luminosos, piel de porcelana impecable, pelo brillante) y con cuerpos voluptuosos, de curvas perfectas y bien proporcionadas, bien arregladas según su época y su oficio; los hombres principales son muy guapos, como los galanes de esos dramas. En historias de hoy pueden llevar el pelo teñido (castaño, caoba, rubio) si encaja con el personaje. La belleza se mantiene aunque el personaje sea pobre o esté en apuros: el vestuario cuenta su situación, no la cara.';
+export const REPARTO_ATRACTIVO_OCCIDENTAL = 'REPARTO DE BELLEZA EXTREMA (regla del dueño, vigente en TODOS los estilos visuales): las mujeres adultas son preciosas, de una hermosura llamativa, con el aspecto de las grandes actrices occidentales de cine y televisión (rasgos finos y expresivos, ojos grandes y luminosos, piel impecable, pelo brillante) y con cuerpos voluptuosos, de curvas perfectas y bien proporcionadas, bien arregladas según su época y su oficio; los hombres principales son muy guapos, como los galanes de Hollywood. La belleza se mantiene aunque el personaje sea pobre o esté en apuros: el vestuario cuenta su situación, no la cara.';
+export function repartoAtractivo(formulario) {
+  return formulario?.rasgos === 'occidentales' ? REPARTO_ATRACTIVO_OCCIDENTAL : REPARTO_ATRACTIVO;
+}
+
+// El estilo visual elegido por el dueño, en palabras para los prompts
+// de texto (decisión del dueño, 2026-11-29). Lo que cambia entre
+// estilos es SOLO el acabado; la belleza extrema del reparto y los
+// rasgos elegidos (asiáticos u occidentales) valen en los cuatro.
+export function textoEstiloVisual(formulario) {
+  const reparto = formulario?.rasgos === 'occidentales'
+    ? 'personajes de rasgos occidentales (americanos y europeos: si alguien es rubio, es un rubio occidental natural, con su piel, sus ojos y sus facciones)'
+    : 'personajes de rasgos asiáticos orientales';
+  const belleza = 'un reparto de belleza extrema (mujeres preciosas, de cuerpos voluptuosos y perfectos, y hombres muy guapos)';
+  switch (formulario?.estiloVisual) {
+    case 'realista':
+      return `fotografía completamente real, como una película de acción real sin retoque de portada: piel verdadera con su textura, luz verdadera y colores naturales, con ${belleza} y ${reparto}. Las descripciones de personas y lugares son concretas y filmables.`;
+    case '3d':
+      return `animación 3D cinematográfica de alta gama, como una superproducción animada moderna, con ${belleza} y ${reparto}. Las descripciones de personas y lugares son concretas y filmables; nunca pidas foto de acción real ni anime 2D.`;
+    case 'anime':
+      return `anime 2D de trazo limpio y sombreado plano, como una serie de anime actual, con ${belleza} y ${reparto}. Las descripciones de personas y lugares son concretas y dibujables; nunca pidas foto de acción real ni 3D.`;
+    default:
+      return `el de las portadas y miniaturas de los dramas cortos asiáticos de éxito: fotografía de acción real con actores reales, retocada, pulida y luminosa, con ${belleza} y ${reparto}. Las descripciones de personas y lugares son concretas y filmables.`;
+  }
+}
 
 export const DISENO_ECCHI = `MODIFICADOR ECCHI ACTIVO — DISEÑO ADULTO DE LOS PERSONAJES:
 - Todos son adultos (18+) y se ven claramente adultos. Nunca secundaria ni uniformes asociados a menores.
@@ -138,7 +164,7 @@ export function subgenerosEfectivos(formulario) {
 export function etiquetaDuracion(formulario) {
   if (formulario?.duracion === 0.5) return 'prueba piloto de 30 segundos';
   if (formulario?.duracion === 3) return 'prueba de 3 minutos';
-  return 'unos 30 minutos';
+  return `episodio de ${Number(formulario?.duracion) || 30} minutos`;
 }
 
 // Bloque común con la elección del dueño.
@@ -162,7 +188,7 @@ ${subs.length ? REGLA_DE_CAPAS + '\n' : ''}${esEcchi(formulario) ? 'CONTENIDO EC
 SISTEMA: ${obligatorio ? 'esta historia TIENE Sistema (pantallas, notificaciones, misiones y recompensas; su voz en off es la única permitida).'
     : permitido ? 'el concepto del dueño menciona un sistema: decide si la historia lo tiene según ese concepto.'
     : 'esta historia NO tiene Sistema: no existen pantallas, niveles, puntos, misiones ni notificaciones.'}
-ESTILO VISUAL YA FIJADO: el de las portadas y miniaturas de los dramas cortos asiáticos de éxito: fotografía de acción real con actores reales, retocada, pulida y luminosa, con personajes de belleza de estrella de drama coreano o chino. Las descripciones de personas y lugares son concretas y filmables.`;
+ESTILO VISUAL ELEGIDO POR EL DUEÑO: ${textoEstiloVisual(formulario)}`;
 }
 
 function conceptoCanon(formulario) {
@@ -199,7 +225,8 @@ Concepto: ${idea.concepto}
 ${ANATOMIA_FORMATO}
 
 Desarrolla el universo de esa idea. Personajes: entre 3 y 7 recurrentes, todos adultos, con aspecto concreto y filmable (rostro, pelo exacto con su largo y peinado, complexión, ropa habitual); escribe el aspecto en español y también en inglés para el equipo de imagen.
-${REPARTO_ATRACTIVO}
+${textoSorteo(formulario)}
+${repartoAtractivo(formulario)}
 ${esEcchi(formulario) ? DISENO_ECCHI + '\n' : ''}El vestuario y el aspecto también reflejan el género y CADA subgénero elegido (un médico parece médico, una idol parece idol, un mafioso parece mafioso). Escenarios: entre 3 y 6 lugares donde ocurrirá la historia; la PRIMERA frase de cada descripción dice si es interior o exterior.
 
 Devuelve JSON:
@@ -245,7 +272,7 @@ export function sistemaDirector(formulario) {
   return `Eres DIRECTOR CREATIVO de dramas cortos asiáticos para teléfono, con veinte años de oficio. Tu prioridad es la retención y ejecutas el formato sin diluirlo.
 LÍMITES DE TU AUTORIDAD: decides la identidad visual, sonora y de ritmo, y qué debe lograr cada episodio. NO decides el género: «${etiqueta(GENEROS, formulario.genero)}» y sus subgéneros son un encargo cerrado. No inventas mecánicas que el género no tiene.
 CÓMO TRABAJAS: concreto sobre abstracto («farol de papel naranja como única luz cálida de noche», no «iluminación atmosférica»); cada decisión se puede filmar, componer o cronometrar; coherencia por encima de novedad.
-EL ESTILO DE IMAGEN YA ESTÁ FIJADO: el de las portadas de los dramas cortos asiáticos de éxito: fotografía de acción real con actores reales, retocada, pulida, luminosa y con colores vivos, con personajes de belleza de idol. Tú eliges paleta, luz, composición y motivos; nunca pidas anime, dibujo, pintura, ilustración ni «semi-realistic» (el modelo de imagen lo lee como dibujo).
+EL ESTILO DE IMAGEN YA ESTÁ FIJADO POR EL DUEÑO: ${textoEstiloVisual(formulario)} Tú eliges paleta, luz, composición y motivos DENTRO de ese estilo; nunca pidas otro acabado distinto del elegido.
 Respondes SOLO JSON válido.`;
 }
 
@@ -363,9 +390,9 @@ export function planDelEpisodio(formulario) {
   // de 3 minutos y 30 para el episodio largo. El piloto no necesita una
   // historia completa: con ~73 palabras (unos 30 s) basta para comprobar
   // continuidad, audios, diálogos y efectos.
-  const minutos = formulario.duracion === 0.5 ? 0.5 : formulario.duracion === 3 ? 3 : 30;
+  const minutos = DURACIONES.some(d => d.valor === Number(formulario.duracion)) ? Number(formulario.duracion) : 30;
   const total = Math.round(minutos * PALABRAS_POR_MINUTO);
-  const bloques = minutos === 30 ? 6 : 1;
+  const bloques = Math.max(1, Math.round(minutos / 5));
   const porBloque = Math.round(total / bloques);
   return Array.from({ length: bloques }, (_, i) => ({ fase: faseDe(i, bloques), palabras: porBloque, ciclos: ciclosPara(porBloque) }));
 }
