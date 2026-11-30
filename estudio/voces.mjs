@@ -7,10 +7,10 @@
 //    quiere, puede cambiarla en Personajes). El Sistema y cada extra con
 //    nombre también tienen su voz fija. La voz pertenece a la identidad
 //    madre: una variante habla con la voz de su personaje.
-//  · El motor de voz se elige en Personajes (ajustes.motorVoz): Chirp 3 HD,
-//    el de siempre, o Gemini 3.8 Flash TTS, el nuevo (decisión del dueño,
-//    2026-11-12: el Gemini viejo salía con pausas raras y derivaba de tono;
-//    el 3.8 promete mantenerlo y él lo prueba y decide). El catálogo que se
+//  · El motor de voz se elige en Personajes (ajustes.motorVoz): Gemini
+//    3.8 Flash TTS es el predeterminado (decisión del dueño, 2026-11-29;
+//    entró como segundo motor el 2026-11-12 y, tras probarlo, él lo
+//    adoptó como el de siempre); Chirp 3 HD queda como opción. El catálogo que se
 //    reparte es siempre el del motor elegido. Una llamada por tramo de una
 //    misma voz, nunca una línea suelta; si hay que rehacer, se rehace la
 //    escena entera.
@@ -19,9 +19,11 @@ import { llamar } from './red.mjs';
 import { pedirMedio, recordarUrl } from './medios.mjs';
 import { sexoDe } from './imagenes.mjs';
 
-// El motor elegido: 'gemini' solo si el ajuste lo dice; si no, Chirp.
+// El motor elegido: Gemini 3.8 Flash TTS es el predeterminado
+// (decisión del dueño, 2026-11-29); Chirp 3 HD solo si el ajuste del
+// proyecto lo elige expresamente en Personajes.
 export function motorVoz(datos) {
-  return datos?.ajustes?.motorVoz === 'gemini' ? 'gemini' : 'chirp';
+  return datos?.ajustes?.motorVoz === 'chirp' ? 'chirp' : 'gemini';
 }
 
 let catalogos = null;
