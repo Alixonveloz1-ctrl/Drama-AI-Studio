@@ -62,13 +62,15 @@ export const ASPECTO_SUBGENERO = {
 };
 
 // Casting (decisión del dueño): siempre, para todos los proyectos.
-export const CASTING = 'CASTING of a hit Asian short drama: every adult woman is stunningly beautiful with an idol-like look — the refined, delicate features of top Korean and Chinese drama actresses: harmonious V-shaped face, large bright expressive eyes, small refined nose, soft full lips, flawless luminous porcelain skin, glossy hair, slender attractive figure, perfectly groomed for her era and role. Adult men are handsome like Korean and Chinese drama leading men: sharp jawline, clear skin, stylish hair, fit build. Keep each person\'s stated age, role, hair, injuries and dirt.';
+export const CASTING = 'CASTING of a hit Asian short drama: every adult woman is stunningly beautiful with an idol-like look — the refined, delicate features of top Korean and Chinese drama actresses: harmonious V-shaped face, large bright expressive eyes, small refined nose, soft full lips, flawless luminous porcelain skin, glossy hair, voluptuous, curvaceous figure with perfect proportions, perfectly groomed for her era and role. Adult men are handsome like Korean and Chinese drama leading men: sharp jawline, clear skin, stylish hair, fit build. Keep each person\'s stated age, role, hair, injuries and dirt.';
 
 export const ECCHI_VISUAL = 'ADULT ECCHI PROJECT: adult women (clearly 18+) have curvy, alluring figures and figure-flattering wardrobe consistent with their era and role (form-fitting cuts, low necklines, high slits, opaque fabric that hugs the figure, never transparent). When the scene has a suggestive beat, render it confidently through pose, framing and wardrobe. Never nudity, never intimate parts, never anything that reads as a minor.';
 
 // Dirección de aspecto que acompaña a cada imagen del proyecto.
+export const CASTING_OCCIDENTAL = 'CASTING of a hit Western film or TV drama: every adult woman is stunningly beautiful with a glamorous leading-lady look — the refined, expressive features of top Hollywood actresses: harmonious face, large bright expressive eyes, small refined nose, soft full lips, flawless luminous skin, glossy hair, voluptuous, curvaceous figure with perfect proportions, perfectly groomed for her era and role. Adult men are handsome like Hollywood leading men: sharp jawline, clear skin, stylish hair, fit build. Keep each person\'s stated age, role, hair, injuries and dirt.';
+
 export function direccionDeAspecto(formulario) {
-  const partes = [CASTING];
+  const partes = [formulario?.rasgos === 'occidentales' ? CASTING_OCCIDENTAL : CASTING];
   if (ASPECTO_GENERO[formulario?.genero]) partes.push(`GENRE LOOK — ${ASPECTO_GENERO[formulario.genero]}.`);
   const subs = subgenerosEfectivos(formulario).filter(s => ASPECTO_SUBGENERO[s]);
   if (subs.length) partes.push(`SUBGENRE LAYERS (all of them apply at once): ${subs.map(s => ASPECTO_SUBGENERO[s]).join('; ')}.`);
