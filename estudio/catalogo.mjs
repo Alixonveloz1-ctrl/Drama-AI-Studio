@@ -74,6 +74,36 @@ export const FORMATOS = [
   { valor: '16:9', etiqueta: '16:9 horizontal (YouTube)' },
 ];
 
+// Duraciones del episodio (decisión del dueño, 2026-11-29: se conservan
+// la prueba de 30 segundos y la de 3 minutos y se agregan los episodios
+// de 5, 10, 15 y 20 minutos junto al de 30).
+export const DURACIONES = [
+  { valor: 0.5, etiqueta: 'Piloto de 30 segundos (prueba rápida)' },
+  { valor: 3, etiqueta: 'Prueba de 3 minutos' },
+  { valor: 5, etiqueta: 'Episodio de 5 minutos' },
+  { valor: 10, etiqueta: 'Episodio de 10 minutos' },
+  { valor: 15, etiqueta: 'Episodio de 15 minutos' },
+  { valor: 20, etiqueta: 'Episodio de 20 minutos' },
+  { valor: 30, etiqueta: 'Episodio de 30 minutos' },
+];
+
+// Estilo visual del proyecto (decisión del dueño, 2026-11-29): se elige
+// al crear el drama y queda fijo para ese proyecto. En los cuatro
+// estilos el reparto es de belleza extrema; lo que cambia es el acabado.
+export const ESTILOS_VISUALES = [
+  { valor: 'semirrealista', etiqueta: 'Semirrealista (el de siempre: foto pulida de drama asiático)' },
+  { valor: 'realista', etiqueta: 'Realista (foto real, sin retoque de portada)' },
+  { valor: '3d', etiqueta: '3D (animación tridimensional cinematográfica)' },
+  { valor: 'anime', etiqueta: 'Anime (anime 2D de trazo limpio)' },
+];
+
+// Rasgos del reparto (decisión del dueño, 2026-11-29): asiáticos como
+// siempre, u occidentales (americanos y europeos).
+export const RASGOS = [
+  { valor: 'asiaticos', etiqueta: 'Asiáticos' },
+  { valor: 'occidentales', etiqueta: 'Occidentales (americanos y europeos)' },
+];
+
 // Reglas heredadas del estudio de anime que siguen vigentes.
 export const SUBGENEROS_ADULTOS = ['ecchi', 'harem', 'harem_inverso', 'gore'];   // no con «Para toda la familia»
 export const PARES_EXCLUYENTES = [['harem', 'harem_inverso']];
