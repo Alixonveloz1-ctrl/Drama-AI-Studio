@@ -20,6 +20,7 @@
 // ════════════════════════════════════════════════════════════════
 import { pedirTexto, parsearJSON } from './texto.mjs';
 import * as P from './prompts.mjs';
+import { sorteoPersonajes } from './nombres.mjs';
 
 const INTENTOS = 4;
 
@@ -69,6 +70,32 @@ export function validarUniverso(json, formulario) {
     personalidad: String(p?.personalidad || '').trim(), formaDeHablar: String(p?.formaDeHablar || '').trim(),
   }));
   if (personajes.length < 2) problemas.push('hacen falta al menos 2 personajes');
+  // Sorteo de identidad (decisión del dueño, 2026-11-29): el nombre de
+  // cada personaje recurrente sale de las fichas sorteadas de su sexo.
+  // Excepción: un nombre que el dueño escribió en SU concepto es canon
+  // y se conserva; si la historia viene de un video importado, el
+  // concepto no es del dueño y el sorteo manda sobre todo el reparto.
+  if (formulario?.sorteo) {
+    const concepto = normalizar(formulario.concepto || '');
+    const permitidos = sexo => {
+      const set = new Set();
+      for (const f of formulario.sorteo[sexo === 'mujer' ? 'mujeres' : 'hombres'] || []) {
+        const n = normalizar(f.nombre);
+        set.add(n);
+        set.add(n.split(' ')[0]);
+      }
+      return set;
+    };
+    for (const p of personajes) {
+      if (!p.sexo || !p.nombre) continue;
+      const completo = normalizar(p.nombre);
+      const base = completo.split(' ')[0];
+      const lista = permitidos(p.sexo);
+      if (lista.has(completo) || lista.has(base)) continue;
+      if (!formulario.importadaDe && base && (concepto.includes(completo) || concepto.includes(base))) continue;
+      problemas.push(`el nombre «${p.nombre}» no sale del sorteo de nombres de este proyecto: usa los nombres sorteados, en su orden`);
+    }
+  }
   if (personajes.length > 8) personajes.length = 8;
   for (const p of personajes) {
     if (!p.nombre) problemas.push('un personaje no tiene nombre');
@@ -330,6 +357,11 @@ export async function generarIdeas(datos, opciones) {
 }
 
 export async function generarUniverso(datos, idea, opciones) {
+  // El sorteo de identidad (nombres y caras) se hace UNA vez por
+  // proyecto, aquí, antes de pedir el universo: el prompt lo impone y
+  // la validación lo exige con el mismo sorteo. Queda guardado en el
+  // formulario del proyecto.
+  if (!datos.formulario.sorteo) datos.formulario.sorteo = sorteoPersonajes(datos.formulario);
   const { universo } = await pedirValidado(P.promptUniverso(datos.formulario, idea),
     json => validarUniverso(json, datos.formulario), { ...opciones, etiqueta: 'Desarrollando el universo' });
   datos.ideaElegida = idea.id;
