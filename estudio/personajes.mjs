@@ -143,7 +143,7 @@ function pintarAhora() {
     <button type="button" class="btn ancho" data-accion="lote"${faltan ? '' : ' disabled'}>${faltan ? `Generar las ${faltan} referencias que faltan` : 'Todas las referencias están hechas'}</button>
   </div>
   <div class="card">
-    <label class="campo-linea">Motor de voz de los diálogos<select name="motorVoz"><option value="chirp"${motorVoz(d) === 'chirp' ? ' selected' : ''}>Chirp 3 HD (el de siempre)</option><option value="gemini"${motorVoz(d) === 'gemini' ? ' selected' : ''}>Gemini 3.8 Flash TTS (el nuevo)</option></select></label>
+    <label class="campo-linea">Motor de voz de los diálogos<select name="motorVoz"><option value="gemini"${motorVoz(d) === 'gemini' ? ' selected' : ''}>Gemini 3.8 Flash TTS (el predeterminado)</option><option value="chirp"${motorVoz(d) === 'chirp' ? ' selected' : ''}>Chirp 3 HD</option></select></label>
     <p class="nota">Es el motor que lee los diálogos de las escenas. Al cambiarlo, las voces de los personajes se reparten de nuevo entre las del motor elegido — cada personaje conserva la suya en su tarjeta y puedes cambiarla a mano — y las escenas ya grabadas quedan marcadas para rehacer, porque suenan con el motor anterior.</p>
   </div>
 
@@ -214,7 +214,7 @@ function aviso(texto) {
 async function generar(cuerpo, opciones) {
   const p = proyectoActual();
   const f = p.datos.formulario;
-  const r = await pedirMedio('/api/imagen', { proyecto: p.id, modelo: modeloPersonajes(p.datos), ecchi: esEcchi(f), direccion: direccionDeAspecto(f), ...cuerpo }, opciones);
+  const r = await pedirMedio('/api/imagen', { proyecto: p.id, modelo: modeloPersonajes(p.datos), ecchi: esEcchi(f), direccion: direccionDeAspecto(f), estilo: f?.estiloVisual || undefined, rasgos: f?.rasgos || undefined, ...cuerpo }, opciones);
   recordarUrl(r.ruta, r.url);
   for (const a of r.avisos || []) avisar(a);
   return { ruta: r.ruta, modelo: r.modelo, fecha: Date.now() };
