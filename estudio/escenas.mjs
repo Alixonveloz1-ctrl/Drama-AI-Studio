@@ -276,6 +276,7 @@ async function imagenPlano(escena, indice, opciones) {
     lugar: textoDelLugar(u.escenarios.find(x => x.id === escena.escenario)),
     ecchi: esEcchi(d.formulario),
     direccion: direccionDeAspecto(d.formulario),
+    estilo: d.formulario?.estiloVisual || undefined, rasgos: d.formulario?.rasgos || undefined,
   };
   const r = await pedirMedio('/api/imagen', cuerpo, opciones);
   recordarUrl(r.ruta, r.url);
