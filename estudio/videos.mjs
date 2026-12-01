@@ -338,7 +338,10 @@ export async function videoPlano({ proyectoId, datos, escena, plano, control, av
       prompt: promptVideo(plano, escenario, { voz, contexto }), negativo: negativoVideo(plano, escenario, { voz }),
       formato: datos.formulario.formato, modelo: modeloVideo(datos), segundos: plano.segundos,
     }, { control, aviso });
-    plano.operacion = { nombre: r.operacion, modelo: r.modelo, inicio: Date.now(), imagen: plano.imagen.ruta };
+    // Los segundos REALES del clip (los que el motor acaba de generar)
+    // quedan guardados: la guía del ZIP los usa para decir cuánto dura
+    // cada toma de verdad, no cuánto dura en el montaje.
+    plano.operacion = { nombre: r.operacion, modelo: r.modelo, inicio: Date.now(), imagen: plano.imagen.ruta, segundos: r.segundos };
     await guardar();
   } else {
     aviso?.(`Siguiendo el video que ${nombreMotor} ya estaba haciendo…`);
@@ -366,7 +369,7 @@ export async function videoPlano({ proyectoId, datos, escena, plano, control, av
     }
     if (!r.listo) continue;
     recordarUrl(r.ruta, r.url);
-    plano.video = { ruta: r.ruta, modelo: r.modelo || plano.operacion.modelo, fecha: Date.now(), imagen: plano.operacion.imagen };
+    plano.video = { ruta: r.ruta, modelo: r.modelo || plano.operacion.modelo, fecha: Date.now(), imagen: plano.operacion.imagen, segundos: plano.operacion.segundos };
     plano.videoObsoleto = false;
     delete plano.operacion;
     await guardar();

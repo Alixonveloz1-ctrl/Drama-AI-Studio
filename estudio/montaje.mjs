@@ -255,8 +255,9 @@ const mmss = s => `${dos(Math.floor(s / 60))}:${dos(Math.floor(s % 60))}`;
 // (voces.wav) hecho uniendo los tramos tal como se generaron, con sus
 // pausas naturales, y cada línea va además suelta en «dialogos»,
 // completa, cortada a mitad de la pausa real entre líneas. La guía dice
-// en qué segundo empieza cada toma EN EL MONTAJE de la app (el audio de
-// las voces, con sus pausas, no comparte esos tiempos). El archivo de
+// en qué segundo empieza cada toma sumando las duraciones REALES de los
+// videos generados (las tomas sin video, con su duración en el montaje);
+// el audio de las voces, con sus pausas, no comparte esos tiempos. El archivo de
 // subtítulos con tiempos (subtitulos.srt, para CapCut) va SIEMPRE, aunque
 // el episodio todavía no tenga imágenes: Exportar completa antes voces,
 // música y tiempos, así que en uso real nunca va vacío.
@@ -269,17 +270,18 @@ export function hojaDeZip(datos, numero) {
   for (const p of u.personajes) if (p.referencia?.ruta) archivos.push({ ruta: p.referencia.ruta, nombre: `personajes/${slug(p.nombre)}.${ext(p.referencia.ruta)}` });
   for (const v of u.variantes || []) if (v.referencia?.ruta) archivos.push({ ruta: v.referencia.ruta, nombre: `personajes/${slug(v.nombre)}.${ext(v.referencia.ruta)}` });
 
-  // Tiempos de cada escena, con o sin imágenes: la guía y las voces usan
-  // la misma regla de duraciones que el video montado (ancladas si se
-  // puede, por peso si no), así que los segundos de la guía coinciden
-  // con los del montaje.
+  // Tiempos de cada escena, con o sin imágenes: las voces usan la misma
+  // regla de duraciones que el video montado (ancladas si se puede, por
+  // peso si no). La guía, en cambio, suma las duraciones REALES de los
+  // videos generados (tGuia): es la línea de tiempo del material tal
+  // como salió de la app, no la del montaje automático.
   const guia = [];
   const vocesZip = [];
   const dialogosZip = [];
   const guiaDialogos = [];
   const subtitulosZip = [];
   const redondear3 = n => Number(n.toFixed(3));
-  let toma = 0, tEscena = 0, numDialogo = 0;
+  let toma = 0, tEscena = 0, numDialogo = 0, tGuia = 0;
   for (const [n, e] of escenas.entries()) {
     const tiempos = tiemposDeEscena(e, tEscena);
     const { durs, total: D } = duracionesDeEscena(e, tiempos);
@@ -310,15 +312,24 @@ export function hojaDeZip(datos, numero) {
       });
     }
     subtitulosZip.push(...tiempos.subtitulos);
-    let tToma = tEscena;
+    let tToma = tGuia;
     for (const [i, p] of (e.planos || []).entries()) {
       toma++;
       const base = `toma-${tres(toma)}`;
       if (p.imagen?.ruta) archivos.push({ ruta: p.imagen.ruta, nombre: `imagenes/${base}.${ext(p.imagen.ruta)}` });
       if (p.video?.ruta) archivos.push({ ruta: p.video.ruta, nombre: `videos/${base}.mp4` });
-      guia.push(`Toma ${tres(toma)} — Escena ${n + 1} «${e.titulo}», plano ${i + 1} — empieza en ${mmss(tToma)} (${tToma.toFixed(2)} s) y dura ${durs[i].toFixed(2)} s — frase: «${(p.ancla || '').trim() || 'sin ancla'}»`);
-      tToma += durs[i];
+      // La guía manda con la duración REAL del video generado (la que el
+      // motor devolvió al crearlo y quedó guardada en el plano): editar
+      // con los tiempos de la era de imágenes fijas hacía creer que una
+      // toma duraba lo que la voz pedía, no lo que su clip dura. Si la
+      // toma no tiene video —o su video es de antes de guardar ese
+      // dato—, va su duración en el montaje de la app, rotulada como tal.
+      const real = p.video?.ruta && !p.videoObsoleto && Number(p.video.segundos) > 0 ? Number(p.video.segundos) : null;
+      const durGuia = real ?? durs[i];
+      guia.push(`Toma ${tres(toma)} — Escena ${n + 1} «${e.titulo}», plano ${i + 1} — empieza en ${mmss(tToma)} (${tToma.toFixed(2)} s) y dura ${durGuia.toFixed(2)} s${real ? ' (la duración REAL de su video)' : ' en el montaje de la app (esta toma no tiene video)'} — frase: «${(p.ancla || '').trim() || 'sin ancla'}»`);
+      tToma += durGuia;
     }
+    tGuia = tToma;
     tEscena += D;
   }
   for (const [acto, m] of Object.entries(ep.musica || {})) if (musicaVigente(m)) archivos.push({ ruta: m.ruta, nombre: `musica/acto-${acto}.${/\.mp3$/i.test(m.ruta) ? 'mp3' : 'wav'}` });
@@ -337,7 +348,7 @@ export function hojaDeZip(datos, numero) {
   const textos = [
     { nombre: 'guion.txt', contenido: guion },
     { nombre: 'direccion-creativa.txt', contenido: direccion },
-    { nombre: 'guia.txt', contenido: `GUÍA DEL EPISODIO ${numero} — cada toma, en orden, con su inicio y su duración EN EL MONTAJE de la app.\nLas voces van en UN SOLO AUDIO (voces.wav) con los tramos tal como se generaron, unidos en orden y con sus pausas naturales entre líneas: pégalo al principio de tu edición y acomoda las imágenes sobre él. Por eso sus tiempos NO coinciden con los de esta guía, que son los del montaje automático.\nY cada línea va además suelta en la carpeta «dialogos», completa de principio a fin, cortada a mitad de la pausa real entre una línea y la siguiente, por si prefieres colocarlas una a una.\n\n${guia.join('\n')}${guiaDialogos.length ? `\n\nDIÁLOGOS SUELTOS, EN ORDEN:\n${guiaDialogos.join('\n')}` : ''}` },
+    { nombre: 'guia.txt', contenido: `GUÍA DEL EPISODIO ${numero} — cada toma, en orden, con su inicio y su duración.\nLa duración de cada toma es la REAL de su video generado (así lo dice su línea); solo las tomas sin video llevan la duración que tienen en el montaje de la app. Los inicios se suman con esas duraciones reales: es la línea de tiempo del material tal como salió de la app.\nREGLA DE MONTAJE (obligatoria): las tomas NO se cortan. Cada video va COMPLETO, a su duración real; si una toma tiene que durar más o menos para casar con la voz, se le cambia la VELOCIDAD (más lenta o más rápida), nunca se recorta, porque al cortar se daña la continuidad. Y nada de tomas de relleno ni clips estirados para tapar huecos: si falta material, se generan más tomas en la app.\nLas voces van en UN SOLO AUDIO (voces.wav) con los tramos tal como se generaron, unidos en orden y con sus pausas naturales entre líneas: pégalo al principio de tu edición y acomoda las imágenes sobre él. Por eso sus tiempos NO coinciden con los de esta guía.\nY cada línea va además suelta en la carpeta «dialogos», completa de principio a fin, cortada a mitad de la pausa real entre una línea y la siguiente, por si prefieres colocarlas una a una.\n\n${guia.join('\n')}${guiaDialogos.length ? `\n\nDIÁLOGOS SUELTOS, EN ORDEN:\n${guiaDialogos.join('\n')}` : ''}` },
     { nombre: 'subtitulos.srt', contenido: subtitulosZip.map((s, i) => `${i + 1}\n${tSrt(s.inicio)} --> ${tSrt(s.fin)}\n${s.texto}\n`).join('\n') },
   ];
   return { modo: 'zip', episodio: numero, nombre: u.titulo || '', archivos, textos, voces: vocesZip, dialogos: dialogosZip };

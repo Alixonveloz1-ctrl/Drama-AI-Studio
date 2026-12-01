@@ -186,6 +186,7 @@ function pintarAhora() {
     return `<details class="card escena-planos" data-escena="${e.id}"${abiertas.has(e.id) ? ' open' : ''}>
       <summary><span class="escena-num">Escena ${n + 1}</span> ${escapar(e.titulo)} <span class="nota">· ${escapar(lugar)} · ≈ ${seg} s${e.planos?.length ? ` · ${e.planos.length} planos` : ''}</span></summary>
       ${Array.isArray(e.presentes) ? `<p class="nota">En escena desde el principio: ${escapar(e.presentes.map(id => nombreDe(u, id)).join(', ') || 'nadie')}</p>` : ''}
+      ${e.proceso?.length ? `<p class="nota">Proceso en pasos: ${escapar(e.proceso.join(' → '))}</p>` : ''}
       <div class="lineas-compactas">${e.lineas.map(l => `<p><strong>${escapar(l.tipo === 'sistema' ? 'Sistema' : l.personaje === 'extra' ? (l.nombre || 'Extra') : fichaDe(u, l.personaje).nombre)}:</strong> ${escapar(l.texto)}</p>`).join('')}</div>
       ${caja('e-' + e.id)}
       ${abiertas.has(e.id) ? `<label class="campo-linea">Ubicación de esta escena<select name="ubicacionEscena" data-escena="${e.id}">${u.escenarios.map(x => `<option value="${x.id}"${x.id === e.escenario ? ' selected' : ''}>${escapar(x.nombre)}</option>`).join('')}</select></label>
@@ -193,7 +194,7 @@ function pintarAhora() {
         <div class="plano${vertical ? ' lado' : ''}">
           <div class="marco ${vertical ? 'vertical' : 'horizontal'}">${x.video ? `<video data-ruta="${escapar(x.video.ruta)}"${x.imagen ? ` data-portada="${escapar(x.imagen.ruta)}"` : ''} controls playsinline preload="none"></video>` : x.imagen ? `<img data-ruta="${escapar(x.imagen.ruta)}" alt="Plano ${i + 1}" data-ver="1" loading="lazy" decoding="async">` : `<span>Plano ${i + 1}</span>`}</div>
           <div class="plano-datos">
-            <span class="etiqueta ${x.tipo === 'accion' ? 'propio' : 'defecto'}">${x.tipo === 'accion' ? 'Acción · 4 s' : 'Cobertura · 1,5–3 s'}</span>
+            <span class="etiqueta ${x.tipo === 'accion' ? 'propio' : 'defecto'}">${x.tipo === 'accion' ? `Acción · ${x.segundos || 4} s` : 'Cobertura · 1,5–3 s'}</span>
             <span class="nota">${x.encuadre ? escapar(NOMBRE_ENCUADRE[x.encuadre]) + ' · ' : ''}peso ${x.peso}${x.personajes.length ? ' · ' + escapar(x.personajes.map(id => nombreDe(u, id)).join(', ')) : ''}${x.entran?.length ? ' · entra ' + escapar(x.entran.map(id => nombreDe(u, id)).join(', ')) : ''}${x.salen?.length ? ' · sale ' + escapar(x.salen.map(id => nombreDe(u, id)).join(', ')) : ''}</span>
             <p class="ancla">«${escapar(x.ancla)}»</p>
             ${x.sistema ? `<p class="linea sistema"><span class="quien">Sistema</span>${escapar(x.sistema)}</p>` : ''}
@@ -276,7 +277,6 @@ async function imagenPlano(escena, indice, opciones) {
     lugar: textoDelLugar(u.escenarios.find(x => x.id === escena.escenario)),
     ecchi: esEcchi(d.formulario),
     direccion: direccionDeAspecto(d.formulario),
-    estilo: d.formulario?.estiloVisual || undefined, rasgos: d.formulario?.rasgos || undefined,
   };
   const r = await pedirMedio('/api/imagen', cuerpo, opciones);
   recordarUrl(r.ruta, r.url);

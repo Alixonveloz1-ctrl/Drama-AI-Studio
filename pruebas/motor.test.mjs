@@ -101,7 +101,7 @@ test('bloques malos: narrador, corto, sin ciclos, Sistema indebido, prosa de IA,
     [b => {
       b.escenas[1].lineas.push({ tipo: 'dialogo', personaje: 'c1', texto: 'Al final del día ya nadie se atrevía a despreciarme.' });
       b.apertura.citaElemento = 'ya nadie se atrevía a despreciarme';
-    }, '30 segundos'],
+    }, 'gancho'],
   ];
   for (const [romper, esperado] of casos) {
     const b = bloqueValido();
@@ -232,7 +232,7 @@ function desgloseValido(escena) {
     personajes: i === 0 ? ['c1', 'c2'] : ['c1'], entran: [], salen: [], peso: 3,
     estado: 'Lin Feng kneels on the stone floor of the courtyard; Wang Hu stands over him, two steps away.',
     cambio: i ? 'Lin Feng lifts his head a little more than in the previous shot.' : '',
-    prompt: 'Scene with Lin Feng (short black hair, grey robe): medium shot, side view, kneeling in the stone courtyard at dawn.',
+    prompt: `Scene with Lin Feng (short black hair, grey robe): medium shot, side view, kneeling in the stone courtyard at dawn, beat ${i + 1} of the scene.`,
     movimiento: i % 3 !== 2 ? 'Lin Feng slowly raises his head.' : '', sistema: '' })) }] };
 }
 
@@ -277,6 +277,64 @@ test('desglose bueno se acepta; anclas inventadas, desorden, pocos planos, mirar
     const { problemas } = D.validarDesglose(j, [e], u);
     assert.ok(problemas.some(p => p.includes(esperado)), `se esperaba «${esperado}»: ${problemas.join(' | ')}`);
   }
+});
+
+test('plan de arreglo: un Sistema sin límites escritos se rechaza', () => {
+  const crudo = { ...universoCrudo, tieneSistema: true, sistema: { nombre: 'Sistema del Boticario', reglaDelJuego: 'Cura a diez personas' } };
+  const f = { ...formulario, genero: 'sistema_juego' };
+  assert.ok(G.validarUniverso(crudo, f).problemas.some(p => p.includes('límites')), 'todo poder lleva su límite escrito');
+  crudo.sistema = { ...crudo.sistema, limites: 'Solo cura heridas que toca con las manos, tres veces al día' };
+  const { problemas, universo } = G.validarUniverso(crudo, f);
+  assert.deepEqual(problemas, []);
+  assert.equal(universo.sistema.limites, 'Solo cura heridas que toca con las manos, tres veces al día');
+});
+
+test('plan de arreglo: la escena de proceso conserva sus pasos y el desglose los filma todos', () => {
+  const b = bloqueValido();
+  b.escenas[0].proceso = ['Sacar la tienda de la mochila', 'Llevarla al claro y clavar las estacas', 'Colocar el toldo y ajustar las cuerdas', 'La tienda montada con la cama dentro'];
+  const { problemas, bloque } = G.validarBloque(b, ctx());
+  assert.deepEqual(problemas, []);
+  assert.deepEqual(bloque.escenas[0].proceso, b.escenas[0].proceso, 'los pasos llegan al bloque guardado');
+  const e = escenaDePrueba();
+  e.proceso = bloque.escenas[0].proceso;
+  const u = universoValido();
+  assert.deepEqual(D.validarDesglose(desgloseValido(e), [e], u).problemas, [], 'con un plano por paso y el último en medio mostrando el resultado, el proceso pasa');
+  const pocos = desgloseValido(e);
+  pocos.escenas[0].planos = pocos.escenas[0].planos.slice(0, 3);
+  assert.ok(D.validarDesglose(pocos, [e], u).problemas.some(p => p.includes('pasos')), 'con menos planos que pasos se rechaza: cada paso se filma');
+  const sinResultado = desgloseValido(e);
+  sinResultado.escenas[0].planos.at(-1).encuadre = 'detalle';
+  assert.ok(D.validarDesglose(sinResultado, [e], u).problemas.some(p => p.includes('resultado terminado')), 'el último plano muestra el resultado terminado');
+});
+
+test('plan de arreglo: dos planos gemelos seguidos se rechazan', () => {
+  const e = escenaDePrueba();
+  const u = universoValido();
+  const j = desgloseValido(e);
+  j.escenas[0].planos[2] = { ...j.escenas[0].planos[2], prompt: j.escenas[0].planos[1].prompt, encuadre: j.escenas[0].planos[1].encuadre, tipo: 'accion', movimiento: 'Lin Feng slowly raises his head.' };
+  assert.ok(D.validarDesglose(j, [e], u).problemas.some(p => p.includes('gemelos')), 'cada corte tiene que traer material nuevo');
+});
+
+test('plan de arreglo: el pensamiento en primer plano frontal se rechaza y se clasifica como fallo de encuadre', () => {
+  const e = escenaDePrueba();
+  const u = universoValido();
+  const j = desgloseValido(e);
+  // El plano 4 (índice 3) ancla en la primera frase de la línea de
+  // pensamiento de la escena de prueba.
+  j.escenas[0].planos[3].encuadre = 'primer_plano';
+  const r = D.validarDesglose(j, [e], u);
+  const fallo = r.problemas.find(p => p.includes('pensamiento'));
+  assert.ok(fallo, 'el pensamiento se filma sobre la acción, no como retrato frontal');
+  assert.equal(D.fallosDeCampo([fallo])?.[0].campo, 'encuadre', 'es un fallo de campo: el corrector lo arregla sin rehacer la escena');
+});
+
+test('plan de arreglo: el Sistema dibujado como un papel se rechaza', () => {
+  const e = escenaDePrueba();
+  const u = universoValido();
+  const j = desgloseValido(e);
+  j.escenas[0].planos[0].sistema = 'Misión: sobrevive esta noche.';
+  j.escenas[0].planos[0].prompt += ' He reads a printed paper sheet with the mission written on it.';
+  assert.ok(D.validarDesglose(j, [e], u).problemas.some(p => p.includes('objeto físico')), 'el panel del Sistema es un holograma, no una hoja');
 });
 
 test('el director de arte corrige sin borrar: la imagen queda obsoleta y dice qué no revisó', async () => {
@@ -708,6 +766,16 @@ test('video: la operación se guarda en cuanto arranca, se sigue tras «recargar
   assert.equal(guardados.at(-1).video.ruta, 'r/video-e1-1/9/sample_0.mp4');
 });
 
+test('plan de arreglo: los segundos reales del clip quedan guardados en el plano', async () => {
+  const datos = { formulario, universo: universoValido(), ajustes: { modeloVideo: 'veo-3.1-generate-001' } };
+  const escena = { id: 'e1', escenario: 'l1' };
+  const plano = { id: 'e1-1', tipo: 'accion', movimiento: 'Lin Feng stands up.', imagen: { ruta: 'r/plano-e1-1.png' } };
+  const guardar = async () => {};
+  respuestas = [{ cuerpo: { operacion: 'op/9', modelo: 'veo-3.1-generate-001', segundos: 4 } }, { cuerpo: { listo: true, ruta: 'r/video-e1-1/9/sample_0.mp4', url: 'https://firmada', modelo: 'veo-3.1-generate-001' } }];
+  await V.videoPlano({ proyectoId: 'pabc12345', datos, escena, plano, control: crearControl(), guardar, cada: 0.25 });
+  assert.equal(plano.video.segundos, 4, 'la guía del ZIP necesita saber cuánto dura el clip de verdad');
+});
+
 test('video: un bloqueo cierra la operación sin reintentar; sin imagen no se arranca', async () => {
   const datos = { formulario, universo: universoValido() };
   const plano = { id: 'e1-2', tipo: 'accion', movimiento: 'x', imagen: { ruta: 'r/p.png' }, operacion: { nombre: 'op/2', inicio: Date.now() } };
@@ -855,14 +923,15 @@ test('video: el audio prohíbe también gritos y jadeos, y el negativo los lista
   const u = universoValido();
   const p = V.promptVideo({ movimiento: 'Lin Feng shouts at the guard.' }, u.escenarios[0]);
   assert.ok(p.endsWith(V.AUDIO));
-  assert.match(V.AUDIO, /^AUDIO: NO voice dialogue, NO narration, NO singing, NO human speech of any kind\. ONLY the diegetic sound of this shot/);
+  assert.match(V.AUDIO, /^AUDIO — RICH SOUND DESIGN, NO VOICES: NO voice dialogue, NO narration, NO singing, NO human speech of any kind, in any language\./);
+  assert.match(V.AUDIO, /RICH, DETAILED and PROMINENT/, 'los efectos se piden realzados: el montaje trabaja con ellos');
   assert.match(V.AUDIO, /no screams, shouts, yells, gasps/);
   const n = V.negativoVideo({ movimiento: '' }, u.escenarios[0]);
   assert.match(n, /screaming, shouting/);
   assert.match(n, /see-through clothing/);
 });
 
-test('video: Veo dice el texto exacto de la toma en español (diálogo en pantalla; pensamiento y Sistema en off)', () => {
+test('video: la toma actúa su texto en silencio y ninguna voz suena en el clip (diálogo articulado; pensamiento y Sistema con la boca cerrada)', () => {
   const u = universoValido();
   const datos = { universo: u };
   const escena = { lineas: [
@@ -874,7 +943,8 @@ test('video: Veo dice el texto exacto de la toma en español (diálogo en pantal
   assert.equal(V.tipoDeAncla(escena, { ancla: 'Si me quedo' }), 'pensamiento');
   assert.equal(V.tipoDeAncla(escena, { ancla: 'Misión cumplida' }), 'sistema');
   assert.equal(V.tipoDeAncla(escena, { ancla: 'palabras que no están' }), '');
-  // Diálogo: quien habla, qué dice (su pedazo exacto) y en qué idioma.
+  // Diálogo: quien actúa, qué articula su boca (su pedazo exacto) y en
+  // silencio — la voz la pone el paquete en el montaje.
   const vozD = V.vozDelPlano(datos, escena, { ancla: 'Te lo digo claro' });
   assert.equal(vozD.tipo, 'dialogo');
   assert.equal(vozD.nombre, 'Lin Feng');
@@ -883,35 +953,36 @@ test('video: Veo dice el texto exacto de la toma en español (diálogo en pantal
   // La descripción de voz del personaje es LA MISMA en diálogo y en
   // pensamiento: es la regla del dueño, una sola voz por personaje.
   assert.equal(V.vozDelPlano(datos, escena, { ancla: 'Si me quedo' }).descripcion, vozD.descripcion);
-  assert.match(V.promptVideo({ movimiento: 'Lin Feng speaks.' }, u.escenarios[0], { voz: vozD }), /THE VOICE IS ALWAYS THIS EXACT VOICE/);
+  assert.ok(!V.promptVideo({ movimiento: 'Lin Feng speaks.' }, u.escenarios[0], { voz: vozD }).includes('SPOKEN DIALOGUE'), 'ya no se pide diálogo hablado');
   const habla = V.promptVideo({ movimiento: 'Lin Feng speaks.' }, u.escenarios[0], { voz: vozD });
-  assert.match(habla, /SPOKEN DIALOGUE — CRITICAL: Lin Feng speaks ALOUD/);
-  assert.match(habla, /saying EXACTLY these words and nothing else: "Te lo digo claro"/);
-  assert.ok(habla.endsWith(V.AUDIO_HABLA), 'con voz, el audio es la voz en español más los efectos');
-  assert.ok(!V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }).includes('talking,'), 'en diálogo no se prohíbe hablar');
+  assert.match(habla, /SILENT DIALOGUE PERFORMANCE — CRITICAL: Lin Feng performs this line as PURE ACTING/);
+  assert.match(habla, /the mouth articulates EXACTLY these words: "Te lo digo claro"/);
+  assert.match(habla, /COMPLETELY SILENT/, 'la actuación es en silencio: la voz la pone el paquete');
+  assert.ok(habla.endsWith(V.AUDIO), 'el audio es solo ambiente y efectos realzados, sin voces');
+  assert.ok(!V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }).includes('talking,'), 'en diálogo no se prohíbe «talking» a secas: la boca SÍ se mueve');
+  assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }), /audible speech/, 'pero el SONIDO del habla sí se prohíbe');
   assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }), /chinese speech/, 'el habla en otro idioma sí se prohíbe');
-  // Pensamiento: voz en off del protagonista, boca cerrada en pantalla.
+  // Pensamiento: boca cerrada en pantalla y ninguna voz en el clip.
   const vozP = V.vozDelPlano(datos, escena, { ancla: 'Si me quedo' });
   assert.equal(vozP.tipo, 'pensamiento');
   const piensa = V.promptVideo({ movimiento: 'Lin Feng thinks.' }, u.escenarios[0], { voz: vozP });
-  assert.match(piensa, /VOICE-OVER NARRATION — CRITICAL/);
+  assert.match(piensa, /INNER THOUGHT SHOT — CRITICAL/);
   assert.match(piensa, /NO SPEAKING PERFORMANCE/, 'en pantalla nadie habla');
   assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozP }), /talking, speech, dialogue/, 'en off, hablar en pantalla sí se prohíbe');
-  assert.ok(!V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozP }).includes('voice-over'), 'pero la narración en off no se prohíbe');
-  // Sistema: voz sintética en off con su texto.
+  // Sistema: nadie habla y ninguna voz suena; el anuncio lo pone el paquete.
   const vozS = V.vozDelPlano(datos, escena, { ancla: 'Misión cumplida' });
   assert.equal(vozS.tipo, 'sistema');
   assert.equal(vozS.nombre, 'The System');
   assert.equal(vozS.texto, 'Misión cumplida');
   assert.equal(vozS.descripcion, V.VOZ_SISTEMA, 'el Sistema también tiene una sola voz fija');
-  assert.match(V.VOZ_SISTEMA, /WOMAN's synthetic system voice/, 'el sexo de la voz del Sistema va escrito: sin él, Veo lo sorteaba en cada clip');
+  assert.match(V.VOZ_SISTEMA, /WOMAN's synthetic system voice/, 'el sexo de la voz del Sistema va escrito: es la voz que usa el paquete');
   assert.match(V.VOZ_SISTEMA, /never a male voice/);
-  assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozS }), /male system voice/, 'la voz de hombre se prohíbe en los planos del Sistema');
-  assert.match(V.promptVideo({ movimiento: 'A panel glows.' }, u.escenarios[0], { voz: vozS }), /SYSTEM VOICE-OVER — CRITICAL/);
+  assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozS }), /talking, speech, dialogue/, 'en los planos del Sistema nadie habla en pantalla ni suena voz alguna');
+  assert.match(V.promptVideo({ movimiento: 'A panel glows.' }, u.escenarios[0], { voz: vozS }), /SYSTEM ANNOUNCEMENT SHOT — CRITICAL/);
   // Sin línea localizada: sin voz, solo efectos, como siempre.
   assert.equal(V.vozDelPlano(datos, escena, { ancla: 'palabras que no están' }), null);
   const neutro = V.promptVideo({ movimiento: 'Lin Feng stands.' }, u.escenarios[0]);
-  assert.ok(neutro.endsWith(V.AUDIO) && !neutro.includes('SPOKEN DIALOGUE') && !neutro.includes('VOICE-OVER'));
+  assert.ok(neutro.endsWith(V.AUDIO) && !neutro.includes('SILENT DIALOGUE') && !neutro.includes('INNER THOUGHT'));
 });
 
 test('video: el prompt lleva el contexto completo del plano (reparto, posiciones, destinatario y final fijo)', () => {
@@ -929,7 +1000,7 @@ test('video: el prompt lleva el contexto completo del plano (reparto, posiciones
   assert.equal(voz.destinatario?.nombre, 'Wang Hu', 'el destinatario es quien habló justo antes');
   const conDestino = V.promptVideo({ movimiento: 'Lin Feng points at Wang Hu.' }, u.escenarios[0], { voz });
   assert.match(conDestino, /talking TO Wang Hu/);
-  assert.match(conDestino, /Nobody else speaks/, 'la línea no se reparte: los demás callan');
+  assert.match(conDestino, /every other character in the shot keeps their mouth closed/, 'la línea no se reparte: los demás callan');
   // Contexto: reparto con identidades, posiciones (el estado que el
   // director ya escribe) e identidad cerrada para todo el clip.
   const plano = { personajes: ['c1', 'c2'], presentes: ['c1', 'c2'], encuadre: 'medio',
@@ -1028,7 +1099,7 @@ test('voces: el Sistema siempre recibe voz de mujer y una de hombre guardada se 
 });
 
 test('voces: la escena entera se genera por tramos y solo se guarda cuando están todos', async () => {
-  const datos = { formulario, universo: universoValido(), ajustes: { motorVoz: 'chirp' } };
+  const datos = { formulario, universo: universoValido() };
   datos.universo.personajes[0].sexo = 'hombre'; datos.universo.personajes[1].sexo = 'mujer';
   const escena = { id: 'e1', lineas: [{ tipo: 'dialogo', personaje: 'c1', texto: 'Hola.' }, { tipo: 'dialogo', personaje: 'c2', texto: 'Adiós.' }] };
   respuestas = [{ cuerpo: { voces: VOCES } }, { cuerpo: { ruta: 'r/voz-e1-1.wav', url: 'u', segundos: 2.4 } }, { cuerpo: { ruta: 'r/voz-e1-2.wav', url: 'u', segundos: 1.1 } }];
@@ -1114,19 +1185,22 @@ test('montaje: cada escena dura su narración, los planos sin ancla se reparten 
   assert.ok(zip.textos.some(t => t.nombre === 'guia.txt' && /Toma 001/.test(t.contenido)));
   assert.ok(zip.textos.some(t => t.nombre === 'subtitulos.srt' && /Hola\./.test(t.contenido)), 'el SRT va siempre en el paquete, para CapCut');
   assert.ok(!zip.archivos.some(a => a.nombre.startsWith('voces/')), 'las voces sueltas no van en el ZIP');
-  // Las voces van como PIEZAS para un solo audio CONTINUO: sin tiempos
-  // por palabra, cada línea es una pieza con su corte dentro del tramo.
-  assert.equal(zip.voces.length, 2, 'las voces van como piezas para un solo audio continuo');
-  assert.deepEqual(zip.voces[0], { ruta: 'r/v1.wav', desde: 0.1, hasta: 1.9 });
-  // Diálogos sueltos por línea, apuntando a su rango de piezas: el
-  // servidor los arma uniendo las mismas piezas del audio continuo.
+  // Las voces van como TRAMOS ENTEROS, tal como se generaron, para un
+  // solo voces.wav con sus pausas naturales: cada tramo lleva la franja
+  // aproximada de sus líneas, sin partir nada por los tiempos.
+  assert.equal(zip.voces.length, 2, 'las voces van como tramos enteros para un solo voces.wav');
+  assert.deepEqual(zip.voces[0], { ruta: 'r/v1.wav', lineas: [{ inicio: 0.1, fin: 1.9 }] });
+  assert.deepEqual(zip.voces[1], { ruta: 'r/v2.wav', lineas: [{ inicio: 0, fin: 1 }] });
+  // Diálogos sueltos por línea, apuntando a su tramo y a su línea: el
+  // servidor los corta a mitad de la pausa real entre líneas.
   assert.equal(zip.dialogos.length, 2);
-  assert.deepEqual(zip.dialogos[0], { nombre: 'dialogos/dialogo-001.wav', piezas: [0, 0] });
+  assert.deepEqual(zip.dialogos[0], { nombre: 'dialogos/dialogo-001.wav', tramo: 0, linea: 0 });
+  assert.deepEqual(zip.dialogos[1], { nombre: 'dialogos/dialogo-002.wav', tramo: 1, linea: 0 });
   assert.equal(zip.dialogos[1].nombre, 'dialogos/dialogo-002.wav');
   assert.ok(zip.textos.some(t => t.nombre === 'guia.txt' && /Diálogo 001 — Lin Feng/.test(t.contenido) && /Diálogo 002 — Sistema/.test(t.contenido)), 'la guía lista los diálogos con su archivo');
 });
 
-test('montaje: el audio continuo parte cada línea por sus pausas internas (piezas)', () => {
+test('montaje: piezasDeLinea parte por pausas (función conservada) y el ZIP ya no la usa: lleva el tramo entero', () => {
   // Palabras con una pausa de 1,1 s en medio: la línea se parte en dos
   // piezas y cada borde conserva solo BORDE_PIEZA de la pausa.
   const palabras = [
@@ -1140,16 +1214,34 @@ test('montaje: el audio continuo parte cada línea por sus pausas internas (piez
   // Sin pausa larga, una sola pieza; sin palabras, la línea entera.
   assert.equal(MO.piezasDeLinea([{ inicio: 0.2, fin: 0.8 }, { inicio: 0.9, fin: 1.5 }], 0, 2).length, 1);
   assert.deepEqual(MO.piezasDeLinea([], 0.5, 2), [{ desde: 0.5, hasta: 2 }]);
-  // En la hoja del ZIP, una línea con pausa interna aporta DOS piezas y
-  // su diálogo suelto apunta a las dos.
+  // En la hoja del ZIP, una línea con pausa interna va ENTERA en su
+  // tramo (la pausa queda intacta dentro del diálogo) y su diálogo
+  // suelto apunta a ese tramo y a esa línea.
   const datos = { formulario, universo: universoValido(), episodios: { 1: { estado: 'completo', musica: {}, bloques: [{ escenas: [
     { id: 'e1', titulo: 'La deuda', lineas: [{ tipo: 'dialogo', personaje: 'c1', texto: 'Primera parte. Segunda parte.' }],
       voz: { version: VZ.VERSION_VOZ, tramos: [{ ruta: 'r/v1.wav', segundos: 4.5, lineas: [0], tiempos: [{ inicio: 0, fin: 4.5 }], palabras }] },
       planos: [{ peso: 1, tipo: 'accion', imagen: { ruta: 'r/p1.png' } }] },
   ] }] } } };
   const zip = MO.hojaDeZip(datos, 1);
-  assert.equal(zip.voces.length, 2, 'la línea partida aporta dos piezas al audio continuo');
-  assert.deepEqual(zip.dialogos[0].piezas, [0, 1], 'y su diálogo suelto cubre las dos');
+  assert.equal(zip.voces.length, 1, 'la línea aporta su tramo entero, no piezas');
+  assert.deepEqual(zip.voces[0], { ruta: 'r/v1.wav', lineas: [{ inicio: 0, fin: 4.5 }] });
+  assert.deepEqual(zip.dialogos[0], { nombre: 'dialogos/dialogo-001.wav', tramo: 0, linea: 0 }, 'y su diálogo suelto apunta a su tramo y a su línea');
+});
+
+test('plan de arreglo: la guía del ZIP lleva las duraciones REALES de los videos y la regla de no cortar', () => {
+  const datos = { formulario, universo: universoValido(), episodios: { 1: { estado: 'completo', musica: {}, bloques: [{ escenas: [
+    { id: 'e1', titulo: 'La deuda', lineas: [{ tipo: 'dialogo', personaje: 'c1', texto: 'Primera parte. Segunda parte.' }],
+      voz: { version: VZ.VERSION_VOZ, tramos: [{ ruta: 'r/v1.wav', segundos: 4.5, lineas: [0], tiempos: [{ inicio: 0, fin: 4.5 }] }] },
+      planos: [
+        { peso: 1, tipo: 'accion', imagen: { ruta: 'r/p1.png' }, video: { ruta: 'r/v1.mp4', segundos: 6 } },
+        { peso: 1, tipo: 'accion', imagen: { ruta: 'r/p2.png' } },
+      ] },
+  ] }] } } };
+  const zip = MO.hojaDeZip(datos, 1);
+  const guia = zip.textos.find(a => a.nombre === 'guia.txt')?.contenido || '';
+  assert.match(guia, /dura 6\.00 s \(la duración REAL de su video\)/, 'la toma con video manda con lo que su clip dura de verdad');
+  assert.match(guia, /las tomas NO se cortan/, 'la regla de montaje va escrita en la guía');
+  assert.match(guia, /se le cambia la VELOCIDAD/, 'si hay que ajustar, se ajusta la velocidad, no se recorta');
 });
 
 test('video: en pensamiento la narración no sale de nadie en pantalla (labios quietos)', () => {
@@ -1161,9 +1253,9 @@ test('video: en pensamiento la narración no sale de nadie en pantalla (labios q
   ] };
   const vozP = V.vozDelPlano(datos, escena, { ancla: 'Si me rindo ahora' });
   const piensa = V.promptVideo({ movimiento: 'Lin Feng looks down.' }, u.escenarios[0], { voz: vozP });
-  assert.match(piensa, /voice INSIDE Lin Feng's head/, 'la narración es una voz dentro de la cabeza');
+  assert.match(piensa, /NO voice is heard in this clip/, 'en el clip no suena ninguna voz: el pensamiento lo pone el paquete');
   assert.match(piensa, /lips pressed together and perfectly still/, 'labios pegados y quietos todo el clip');
-  assert.ok(piensa.endsWith(V.AUDIO_EN_OFF), 'el audio se describe como voz en off que no sale de nadie visible');
+  assert.ok(piensa.endsWith(V.AUDIO), 'el audio es solo ambiente y efectos');
   assert.match(V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozP }), /lip movement/, 'el movimiento de labios va prohibido por su nombre');
   const vozD = V.vozDelPlano(datos, escena, { ancla: 'Ríndete de una vez' });
   assert.ok(!V.negativoVideo({ movimiento: '' }, u.escenarios[0], { voz: vozD }).includes('lip movement'), 'en diálogo la boca SÍ se mueve: no se prohíbe');

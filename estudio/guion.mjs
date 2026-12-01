@@ -12,15 +12,17 @@
 //     pensamiento), no del resto del reparto ni del Sistema;
 //   · se rechaza la prosa literaria, el texto que suena a IA, el resumen
 //     escolar y el diálogo contado en estilo indirecto;
-//   · en la apertura: conflicto antes de los 15 s y elemento especial antes
-//     de los 30 s, medidos en palabras habladas.
+//   · en la apertura: gancho del protagonista con el conflicto nombrado en
+//     los primeros 15 s y el elemento especial nombrado dentro del primer
+//     minuto (el gancho), medidos en palabras habladas; después la historia
+//     vuelve a su principio y el elemento se gana en su momento (ya no se
+//     exige que el Sistema hable en los primeros 30 s).
 // Si una petición no cabe en el tiempo del servidor, el bloque se parte en
 // dos más pequeños (repetirla igual repite el corte). Cada bloque aceptado
 // se guarda en el bucket en el acto: una tanda interrumpida se reanuda.
 // ════════════════════════════════════════════════════════════════
 import { pedirTexto, parsearJSON } from './texto.mjs';
 import * as P from './prompts.mjs';
-import { sorteoPersonajes } from './nombres.mjs';
 
 const INTENTOS = 4;
 
@@ -70,32 +72,6 @@ export function validarUniverso(json, formulario) {
     personalidad: String(p?.personalidad || '').trim(), formaDeHablar: String(p?.formaDeHablar || '').trim(),
   }));
   if (personajes.length < 2) problemas.push('hacen falta al menos 2 personajes');
-  // Sorteo de identidad (decisión del dueño, 2026-11-29): el nombre de
-  // cada personaje recurrente sale de las fichas sorteadas de su sexo.
-  // Excepción: un nombre que el dueño escribió en SU concepto es canon
-  // y se conserva; si la historia viene de un video importado, el
-  // concepto no es del dueño y el sorteo manda sobre todo el reparto.
-  if (formulario?.sorteo) {
-    const concepto = normalizar(formulario.concepto || '');
-    const permitidos = sexo => {
-      const set = new Set();
-      for (const f of formulario.sorteo[sexo === 'mujer' ? 'mujeres' : 'hombres'] || []) {
-        const n = normalizar(f.nombre);
-        set.add(n);
-        set.add(n.split(' ')[0]);
-      }
-      return set;
-    };
-    for (const p of personajes) {
-      if (!p.sexo || !p.nombre) continue;
-      const completo = normalizar(p.nombre);
-      const base = completo.split(' ')[0];
-      const lista = permitidos(p.sexo);
-      if (lista.has(completo) || lista.has(base)) continue;
-      if (!formulario.importadaDe && base && (concepto.includes(completo) || concepto.includes(base))) continue;
-      problemas.push(`el nombre «${p.nombre}» no sale del sorteo de nombres de este proyecto: usa los nombres sorteados, en su orden`);
-    }
-  }
   if (personajes.length > 8) personajes.length = 8;
   for (const p of personajes) {
     if (!p.nombre) problemas.push('un personaje no tiene nombre');
@@ -117,9 +93,13 @@ export function validarUniverso(json, formulario) {
   if (!P.sistemaPermitido(formulario)) tieneSistema = false;
   const sistema = tieneSistema ? {
     nombre: String(u.sistema?.nombre || '').trim(), reglaDelJuego: String(u.sistema?.reglaDelJuego || '').trim(),
+    limites: String(u.sistema?.limites || '').trim(),
     cuentaAtras: String(u.sistema?.cuentaAtras || '').trim(),
   } : null;
   if (tieneSistema && (!sistema.nombre || !sistema.reglaDelJuego)) problemas.push('la historia tiene Sistema pero falta su nombre o la regla de su primer panel');
+  // Todo poder tiene un límite escrito (regla del plan de arreglo): sin
+  // límites medibles no hay decisiones, hay desfile de regalos.
+  if (tieneSistema && !sistema.limites) problemas.push('la historia tiene Sistema pero faltan sus límites escritos (cuántos usos, solo qué objetos, distancias o condiciones medibles)');
   return {
     problemas,
     universo: {
@@ -211,7 +191,11 @@ export function validarBloque(json, ctx) {
       titulo: String(e?.titulo || '').trim() || 'Escena', escenario,
       personajes: [...new Set((Array.isArray(e?.personajes) ? e.personajes : []).map(String).filter(id => ids.has(id))
         .concat(lineas.map(l => l.personaje).filter(id => ids.has(id))))],
-      accion: String(e?.accion || '').trim(), lineas,
+      accion: String(e?.accion || '').trim(),
+      // Escena de proceso: los pasos que se VEN, en orden (sacar, llevar,
+      // colocar, ajustar, resultado). El desglose los filma uno a uno.
+      proceso: (Array.isArray(e?.proceso) ? e.proceso : []).map(s => String(s || '').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 8),
+      lineas,
     });
   }
   if (crudas.length && escenas.length < crudas.length) problemas.push('alguna escena venía vacía');
@@ -282,10 +266,15 @@ export function validarBloque(json, ctx) {
       return i < 0 ? Infinity : contarPalabras(norma.slice(0, i));
     };
     const limite15 = Math.round(P.PALABRAS_POR_MINUTO / 4);       // ≈ 15 s
-    const limite30 = Math.round(P.PALABRAS_POR_MINUTO / 2);       // ≈ 30 s
+    const limiteGancho = P.PALABRAS_POR_MINUTO;                    // ≈ 60 s: lo que dura el gancho
     if (!citaValida(a.citaConflicto || '') || posicionEnPalabras(a.citaConflicto) > limite15) problemas.push('la apertura no muestra el conflicto en los primeros 15 segundos');
-    const sistemaATiempo = universo.tieneSistema && lineaSistema && posicionEnPalabras(lineaSistema.texto) <= limite30;
-    if (!sistemaATiempo && (!citaValida(a.citaElemento || '') || posicionEnPalabras(a.citaElemento) > limite30)) problemas.push(universo.tieneSistema ? 'el Sistema no aparece en los primeros 30 segundos (su primera línea tiene que llegar en las primeras ~70 palabras)' : 'el elemento especial no aparece en los primeros 30 segundos');
+    // El elemento especial se NOMBRA en el gancho (el primer minuto) y en
+    // la historia aparece cuando se gana: vale la cita dentro del gancho,
+    // o —si la historia tiene Sistema— una línea del Sistema dentro del
+    // gancho que lo presenta. Ya NO se exige que el Sistema hable en los
+    // primeros 30 segundos ni que regale nada en la primera escena.
+    const sistemaEnElGancho = universo.tieneSistema && lineaSistema && posicionEnPalabras(lineaSistema.texto) <= limiteGancho;
+    if (!sistemaEnElGancho && (!citaValida(a.citaElemento || '') || posicionEnPalabras(a.citaElemento) > limiteGancho)) problemas.push('el elemento especial no se nombra en el gancho inicial (tiene que aparecer en el primer minuto, en la voz del protagonista)');
     if (ARRANQUE_AMBIENTAL.test(normalizar(escenas[0]?.accion || ''))) problemas.push('abre con ambientación en vez de entrar en el conflicto');
     // GANCHO DESDE EL SEGUNDO 0 (regla del dueño): la voz entra con la
     // primera imagen, y es la del protagonista contando ya su conflicto.
@@ -357,11 +346,6 @@ export async function generarIdeas(datos, opciones) {
 }
 
 export async function generarUniverso(datos, idea, opciones) {
-  // El sorteo de identidad (nombres y caras) se hace UNA vez por
-  // proyecto, aquí, antes de pedir el universo: el prompt lo impone y
-  // la validación lo exige con el mismo sorteo. Queda guardado en el
-  // formulario del proyecto.
-  if (!datos.formulario.sorteo) datos.formulario.sorteo = sorteoPersonajes(datos.formulario);
   const { universo } = await pedirValidado(P.promptUniverso(datos.formulario, idea),
     json => validarUniverso(json, datos.formulario), { ...opciones, etiqueta: 'Desarrollando el universo' });
   datos.ideaElegida = idea.id;

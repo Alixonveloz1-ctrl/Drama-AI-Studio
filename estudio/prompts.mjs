@@ -5,8 +5,7 @@
 // estudio de anime ya corrigió con fallos reales. Aquí solo hay textos y su
 // montaje; la validación de lo que vuelve está en guion.mjs.
 // ════════════════════════════════════════════════════════════════
-import { GENEROS, SUBGENEROS, PUBLICOS, SUBGENEROS_ADULTOS, DURACIONES } from './catalogo.mjs';
-import { textoSorteo } from './nombres.mjs';
+import { GENEROS, SUBGENEROS, PUBLICOS, SUBGENEROS_ADULTOS } from './catalogo.mjs';
 
 export const PALABRAS_POR_MINUTO = 145;   // el ritmo de voz que usa el estudio de anime
 export const segundosDe = palabras => palabras / (PALABRAS_POR_MINUTO / 60);
@@ -86,32 +85,7 @@ export const REGLA_DE_CAPAS = 'REGLA DE CAPAS: cada subgénero seleccionado se t
 
 // Decisión del dueño: las mujeres salen hermosas y los hombres atractivos,
 // como en los dramas asiáticos de gran producción.
-export const REPARTO_ATRACTIVO = 'REPARTO DE BELLEZA EXTREMA (regla del dueño, vigente en TODOS los estilos visuales): las mujeres adultas son preciosas, de una hermosura llamativa, con el aspecto de las actrices de los dramas coreanos y chinos de éxito (rasgos finos de idol, rostro armonioso, ojos grandes y luminosos, piel de porcelana impecable, pelo brillante) y con cuerpos voluptuosos, de curvas perfectas y bien proporcionadas, bien arregladas según su época y su oficio; los hombres principales son muy guapos, como los galanes de esos dramas. En historias de hoy pueden llevar el pelo teñido (castaño, caoba, rubio) si encaja con el personaje. La belleza se mantiene aunque el personaje sea pobre o esté en apuros: el vestuario cuenta su situación, no la cara.';
-export const REPARTO_ATRACTIVO_OCCIDENTAL = 'REPARTO DE BELLEZA EXTREMA (regla del dueño, vigente en TODOS los estilos visuales): las mujeres adultas son preciosas, de una hermosura llamativa, con el aspecto de las grandes actrices occidentales de cine y televisión (rasgos finos y expresivos, ojos grandes y luminosos, piel impecable, pelo brillante) y con cuerpos voluptuosos, de curvas perfectas y bien proporcionadas, bien arregladas según su época y su oficio; los hombres principales son muy guapos, como los galanes de Hollywood. La belleza se mantiene aunque el personaje sea pobre o esté en apuros: el vestuario cuenta su situación, no la cara.';
-export function repartoAtractivo(formulario) {
-  return formulario?.rasgos === 'occidentales' ? REPARTO_ATRACTIVO_OCCIDENTAL : REPARTO_ATRACTIVO;
-}
-
-// El estilo visual elegido por el dueño, en palabras para los prompts
-// de texto (decisión del dueño, 2026-11-29). Lo que cambia entre
-// estilos es SOLO el acabado; la belleza extrema del reparto y los
-// rasgos elegidos (asiáticos u occidentales) valen en los cuatro.
-export function textoEstiloVisual(formulario) {
-  const reparto = formulario?.rasgos === 'occidentales'
-    ? 'personajes de rasgos occidentales (americanos y europeos: si alguien es rubio, es un rubio occidental natural, con su piel, sus ojos y sus facciones)'
-    : 'personajes de rasgos asiáticos orientales';
-  const belleza = 'un reparto de belleza extrema (mujeres preciosas, de cuerpos voluptuosos y perfectos, y hombres muy guapos)';
-  switch (formulario?.estiloVisual) {
-    case 'realista':
-      return `fotografía completamente real, como una película de acción real sin retoque de portada: piel verdadera con su textura, luz verdadera y colores naturales, con ${belleza} y ${reparto}. Las descripciones de personas y lugares son concretas y filmables.`;
-    case '3d':
-      return `animación 3D cinematográfica de alta gama, como una superproducción animada moderna, con ${belleza} y ${reparto}. Las descripciones de personas y lugares son concretas y filmables; nunca pidas foto de acción real ni anime 2D.`;
-    case 'anime':
-      return `anime 2D de trazo limpio y sombreado plano, como una serie de anime actual, con ${belleza} y ${reparto}. Las descripciones de personas y lugares son concretas y dibujables; nunca pidas foto de acción real ni 3D.`;
-    default:
-      return `el de las portadas y miniaturas de los dramas cortos asiáticos de éxito: fotografía de acción real con actores reales, retocada, pulida y luminosa, con ${belleza} y ${reparto}. Las descripciones de personas y lugares son concretas y filmables.`;
-  }
-}
+export const REPARTO_ATRACTIVO = 'REPARTO CON EL ATRACTIVO DE UN DRAMA ASIÁTICO DE GRAN PRODUCCIÓN: las mujeres adultas son muy hermosas, con el aspecto de las actrices de los dramas coreanos y chinos de éxito (rasgos finos de idol, rostro en V, ojos grandes y luminosos, piel de porcelana impecable, pelo brillante, figura esbelta y atractiva, bien arregladas según su época y su oficio) y los hombres principales son atractivos como los galanes de esos dramas. En historias de hoy pueden llevar el pelo teñido (castaño, caoba, rubio) si encaja con el personaje. La belleza se mantiene aunque el personaje sea pobre o esté en apuros: el vestuario cuenta su situación, no la cara.';
 
 export const DISENO_ECCHI = `MODIFICADOR ECCHI ACTIVO — DISEÑO ADULTO DE LOS PERSONAJES:
 - Todos son adultos (18+) y se ven claramente adultos. Nunca secundaria ni uniformes asociados a menores.
@@ -128,16 +102,17 @@ export const REGLAS_ECCHI_GUION = `REGLAS ECCHI (contenido para adultos; se COMB
 export const CONTRATO_FIDELIDAD = 'CONTRATO DE FIDELIDAD: el género principal y los subgéneros seleccionados son la ÚNICA fuente de tropos y mecánicas. Lo característico de subgéneros NO seleccionados no existe en esta historia. Nadie puede cambiar el género: el trabajo es que ESE género se sienta excelente, no reinterpretarlo ni suavizarlo.';
 
 export const ANATOMIA_FORMATO = `ANATOMÍA DEL FORMATO (drama corto que se mira en el teléfono; es lo que hay que igualar):
-1. APERTURA DENTRO DEL CONFLICTO Y CON VOZ DESDE EL SEGUNDO 0: sin presentación ni contexto, y sin un solo segundo mudo al principio. La PRIMERA línea hablada del episodio es del PROTAGONISTA (su pensamiento o su diálogo), suena sobre la primera imagen y en una frase de un tirón cuenta su conflicto o su situación («Cinco años rompiéndome la espalda para que este miserable me pague con basura»); la acción de apertura se ve MIENTRAS él ya está hablando. Nunca se abre con acción sin voz, ni con la línea de otro personaje, ni con música sola: los primeros segundos son el gancho y quien entra tiene que oír la historia ya andando. En los primeros 15 segundos hay además un conflicto visible (una discusión, una bofetada, una muerte, una amenaza), y en los primeros 30 aparece el elemento que hace especial a esta historia (el Sistema, la ventaja, el recurso imposible).
+1. APERTURA CON GANCHO Y VUELTA AL PRINCIPIO, CON VOZ DESDE EL SEGUNDO 0: el episodio abre con un GANCHO breve (como mucho un minuto) y sin un solo segundo mudo al principio. La PRIMERA línea hablada es del PROTAGONISTA (su pensamiento o su diálogo), suena sobre la primera imagen y resume su premisa en pocas frases de un tirón: quién es, su conflicto —nombrado en los primeros 15 segundos— y qué hace especial a su historia (el Sistema, la ventaja, el recurso imposible), sobre imágenes de lo que cuenta. Y enseguida la historia VUELVE AL PRINCIPIO Y SE CUENTA EN ORDEN: si el concepto trae un origen (un accidente, una llegada, un despertar, el día en que todo empezó), las primeras escenas de la historia lo filman tal cual. PROHIBIDO arrancar la historia días después, en mitad de una discusión, dando por sabido cómo se llegó ahí. Nunca se abre con acción sin voz, ni con la línea de otro personaje, ni con música sola. El elemento especial se NOMBRA en el gancho, pero en la historia APARECE CUANDO SE GANA (tras el primer conflicto que lo hace necesario), nunca regalado en la primera escena.
 2. EL CICLO DE RETENCIÓN, que se repite todo el episodio:
    a) Aparece un problema: escasez, amenaza, humillación o enemigo.
    b) El protagonista lo resuelve con una habilidad, un conocimiento de su mundo de origen o algo que le entrega el Sistema.
    c) Los demás reaccionan con asombro, incredulidad o sumisión. Esta reacción es OBLIGATORIA: es la mitad del gancho.
    d) Gana algo visible: dinero, respeto, un aliado, puntos, una tecnología.
+   e) Lo ganado queda EN PELIGRO al empezar el ciclo o el bloque siguiente (la casa atrae la tormenta; el almacén, el frío): la estructura no es «ganar cosas», es «ganar algo y que el mundo responda». Un episodio que termina con todo ganado se queda sin siguiente episodio.
    Cadencia: un ciclo cada 45 a 90 segundos.
 3. El pensamiento interno del protagonista va ANTES de ejecutar la jugada, no después: el espectador sabe lo que va a pasar y se queda a ver la cara de los demás.
-4. VOCES: el protagonista narra casi todo en primera persona (esto se actúa, no se resume): lo que ve, lo que necesita, lo que planea y lo que piensa, siempre pegado a la acción que se ve en ese momento. Los demás personajes hablan solo cuando él interactúa con ellos, cada uno con su propia voz. NO EXISTE narrador que cuente la historia; la única voz en off permitida es la del Sistema, y solo si la historia tiene Sistema, con su función propia y separada del pensamiento del protagonista.
-5. RITMO (medido en los dramas que funcionan): la historia avanza sin parar. En cada minuto pasan 2 o 3 cosas pequeñas (una orden, una negociación, una reacción, un objeto que cambia de manos, una amenaza) y cada 60 a 120 segundos llega una recompensa o un giro visible. Ninguna escena termina en calma: termina con un problema nuevo, una amenaza o el próximo paso ya en marcha. Ninguna acción se cuenta entera paso a paso: se muestran dos o tres pasos cortos y se salta al resultado. Cada línea se escribe para decirse DE UN TIRÓN, con las comas mínimas y un solo punto cuando termina la idea: nada de partir una frase en dos líneas cortas si puede ir junta, porque cada punto es una pausa y las pausas largas hacen que la voz parezca lenta.`;
+4. VOCES QUE SE COMPLEMENTAN: el protagonista narra casi todo en primera persona (esto se actúa, no se resume): lo que ve, lo que necesita, lo que planea y lo que piensa — su PENSAMIENTO INTERNO es la narración que ayuda a entender lo que va pasando — siempre pegado a la acción que se ve en ese momento. Los demás personajes hablan en DIÁLOGO cuando él interactúa con ellos, cada uno con su propia voz: diálogo y pensamiento conviven y se complementan, ninguno quita al otro. NO EXISTE narrador externo que cuente la historia. Y si la historia tiene Sistema, su voz es otra capa más, con función propia y separada del pensamiento: interviene LAS VECES QUE LA HISTORIA LO PIDA, sin límite de cantidad, siempre con datos concretos (una distancia, una hora, un conteo, una regla, una recompensa), y cada aviso suyo termina en una acción física del protagonista en las escenas siguientes. Si la historia no tiene Sistema, no hay intervenciones del Sistema y ya.
+5. RITMO (medido en los dramas que funcionan): la historia avanza sin parar. En cada minuto pasan 2 o 3 cosas pequeñas (una orden, una negociación, una reacción, un objeto que cambia de manos, una amenaza) y cada 60 a 120 segundos llega una recompensa o un giro visible. Ninguna escena termina en calma: termina con un problema nuevo, una amenaza o el próximo paso ya en marcha. Ninguna acción ordinaria se cuenta entera paso a paso: se muestran dos o tres pasos cortos y se salta al resultado. EXCEPCIÓN OBLIGATORIA — LOS PROCESOS: cuando se construye, se monta, se fabrica, se cocina, se cura o se equipa algo, el proceso SÍ se muestra paso a paso (de dónde sale cada cosa, sacarla, llevarla, colocarla, ajustarla y el resultado terminado), aunque sea con pasos rápidos: nunca se salta de «no hay nada» a «ya está terminado», porque ese proceso es parte del espectáculo. Cada línea se escribe para decirse DE UN TIRÓN, con las comas mínimas y un solo punto cuando termina la idea: nada de partir una frase en dos líneas cortas si puede ir junta, porque cada punto es una pausa y las pausas largas hacen que la voz parezca lenta.`;
 
 export const REGLAS_ESCRITURA = `REGLAS DE ESCRITURA (cada una corrige un fallo real):
 - Prohibido el resumen escolar: nada de «durante los días siguientes entrenó y mejoró mucho». Si un crecimiento importa, se muestran dos o tres hechos concretos que lo prueben.
@@ -145,7 +120,12 @@ export const REGLAS_ESCRITURA = `REGLAS DE ESCRITURA (cada una corrige un fallo 
 - Las revelaciones reciben reacción antes de cambiar de asunto.
 - Español oral y rápido: diálogo directo, punto de vista cercano, microcambios frecuentes. Cada línea se dice de un tirón: únelas con comas y deja el punto solo para cerrar la idea; la línea típica tiene de 12 a 22 palabras encadenadas, no dos líneas cortas donde cabe una.
 - Prohibida la prosa literaria y el texto que suena a IA («el aire estaba cargado», «sus ojos reflejaban», «silencio ensordecedor», «una mezcla de emociones», «como si el tiempo se hubiera detenido»…).
-- Nada de diálogo resumido en estilo indirecto («le dijo que…», «explicó que…»): se oye la conversación.`;
+- Nada de diálogo resumido en estilo indirecto («le dijo que…», «explicó que…»): se oye la conversación.
+- Cada elemento entra cuando el anterior lo hace necesario y SE GANA EN PANTALLA: el refugio sale de un objeto propio, la aliada de un rescate, el arma de un hallazgo filmado. Nada entra «porque toca en el guion».
+- Todo poder tiene un LÍMITE ESCRITO y la historia lo respeta (tantos usos por día, solo objetos propios, distancias y cuentas medibles): el límite es lo que crea las decisiones; sin límite no hay escena, hay desfile.
+- Lo que el Sistema da deriva de lo que el personaje YA TIENE: antes de dar, la historia planta el objeto (su mochila inventariada, su herramienta, su objeto clave), para que el espectador pueda decir «eso salió de aquello».
+- Los secundarios entran DE UNO EN UNO, cada uno con una habilidad y una prueba (trabajar antes de comer), no como grupo decorativo. Las reglas sociales del grupo se DICEN EN VOZ ALTA cuando nacen («cuanto trabajo, cuanta carne»): sin regla dicha, no hay transgresión posible.
+- Toda información importante llega con su cadena filmada: alguien la vio, la oyó, la dedujo de un objeto o la trajo corriendo, y esa escena existe. Nada de datos que aparecen porque el guion los necesita.`;
 
 // ─── Sistema: solo cuando la historia es de sistema (sección 8) ───
 export function sistemaObligatorio(formulario) {
@@ -164,7 +144,7 @@ export function subgenerosEfectivos(formulario) {
 export function etiquetaDuracion(formulario) {
   if (formulario?.duracion === 0.5) return 'prueba piloto de 30 segundos';
   if (formulario?.duracion === 3) return 'prueba de 3 minutos';
-  return `episodio de ${Number(formulario?.duracion) || 30} minutos`;
+  return 'unos 30 minutos';
 }
 
 // Bloque común con la elección del dueño.
@@ -188,7 +168,7 @@ ${subs.length ? REGLA_DE_CAPAS + '\n' : ''}${esEcchi(formulario) ? 'CONTENIDO EC
 SISTEMA: ${obligatorio ? 'esta historia TIENE Sistema (pantallas, notificaciones, misiones y recompensas; su voz en off es la única permitida).'
     : permitido ? 'el concepto del dueño menciona un sistema: decide si la historia lo tiene según ese concepto.'
     : 'esta historia NO tiene Sistema: no existen pantallas, niveles, puntos, misiones ni notificaciones.'}
-ESTILO VISUAL ELEGIDO POR EL DUEÑO: ${textoEstiloVisual(formulario)}`;
+ESTILO VISUAL YA FIJADO: el de las portadas y miniaturas de los dramas cortos asiáticos de éxito: fotografía de acción real con actores reales, retocada, pulida y luminosa, con personajes de belleza de estrella de drama coreano o chino. Las descripciones de personas y lugares son concretas y filmables.`;
 }
 
 function conceptoCanon(formulario) {
@@ -225,8 +205,7 @@ Concepto: ${idea.concepto}
 ${ANATOMIA_FORMATO}
 
 Desarrolla el universo de esa idea. Personajes: entre 3 y 7 recurrentes, todos adultos, con aspecto concreto y filmable (rostro, pelo exacto con su largo y peinado, complexión, ropa habitual); escribe el aspecto en español y también en inglés para el equipo de imagen.
-${textoSorteo(formulario)}
-${repartoAtractivo(formulario)}
+${REPARTO_ATRACTIVO}
 ${esEcchi(formulario) ? DISENO_ECCHI + '\n' : ''}El vestuario y el aspecto también reflejan el género y CADA subgénero elegido (un médico parece médico, una idol parece idol, un mafioso parece mafioso). Escenarios: entre 3 y 6 lugares donde ocurrirá la historia; la PRIMERA frase de cada descripción dice si es interior o exterior.
 
 Devuelve JSON:
@@ -238,7 +217,7 @@ Devuelve JSON:
   "reglas": ["regla concreta del mundo", "…"],
   "ventaja": "lo que hace especial al protagonista (el Sistema, la ventaja, el recurso imposible); aparecerá en los primeros 30 segundos",
   "tieneSistema": true o false,
-  "sistema": {"nombre": "nombre del Sistema", "reglaDelJuego": "la regla que anuncia en su primer panel", "cuentaAtras": "plazo si lo hay, o vacío"} o null,
+  "sistema": {"nombre": "nombre del Sistema", "reglaDelJuego": "la regla que anuncia en su primer panel", "limites": "los límites concretos y medibles del Sistema (cuántos usos por día, solo qué objetos, distancias, condiciones): sin límites escritos no hay decisiones", "cuentaAtras": "plazo si lo hay, o vacío"} o null,
   "personajes": [{"id": "c1", "nombre": "…", "sexo": "mujer | hombre", "edad": 25, "rol": "protagonista | antagonista | aliado | interés amoroso | secundario", "aspecto": "en español", "appearance": "the same in English", "personalidad": "…", "formaDeHablar": "…"}],
   "escenarios": [{"id": "l1", "nombre": "…", "interior": true, "descripcion": "Interior. …", "description": "the same in English"}]
 }
@@ -258,7 +237,7 @@ Premisa: ${u.premisa}
 Mundo: ${u.mundo}
 Reglas del mundo: ${(u.reglas || []).join(' · ')}
 Ventaja del protagonista: ${u.ventaja}
-${u.tieneSistema && u.sistema ? `SISTEMA: ${u.sistema.nombre}. Regla del juego: ${u.sistema.reglaDelJuego}${u.sistema.cuentaAtras ? '. Plazo: ' + u.sistema.cuentaAtras : ''}.` : 'Esta historia NO tiene Sistema.'}
+${u.tieneSistema && u.sistema ? `SISTEMA: ${u.sistema.nombre}. Regla del juego: ${u.sistema.reglaDelJuego}${u.sistema.limites ? '. Límites: ' + u.sistema.limites : ''}${u.sistema.cuentaAtras ? '. Plazo: ' + u.sistema.cuentaAtras : ''}.` : 'Esta historia NO tiene Sistema.'}
 
 PERSONAJES (usa estos ids):
 ${personajes}
@@ -272,7 +251,7 @@ export function sistemaDirector(formulario) {
   return `Eres DIRECTOR CREATIVO de dramas cortos asiáticos para teléfono, con veinte años de oficio. Tu prioridad es la retención y ejecutas el formato sin diluirlo.
 LÍMITES DE TU AUTORIDAD: decides la identidad visual, sonora y de ritmo, y qué debe lograr cada episodio. NO decides el género: «${etiqueta(GENEROS, formulario.genero)}» y sus subgéneros son un encargo cerrado. No inventas mecánicas que el género no tiene.
 CÓMO TRABAJAS: concreto sobre abstracto («farol de papel naranja como única luz cálida de noche», no «iluminación atmosférica»); cada decisión se puede filmar, componer o cronometrar; coherencia por encima de novedad.
-EL ESTILO DE IMAGEN YA ESTÁ FIJADO POR EL DUEÑO: ${textoEstiloVisual(formulario)} Tú eliges paleta, luz, composición y motivos DENTRO de ese estilo; nunca pidas otro acabado distinto del elegido.
+EL ESTILO DE IMAGEN YA ESTÁ FIJADO: el de las portadas de los dramas cortos asiáticos de éxito: fotografía de acción real con actores reales, retocada, pulida, luminosa y con colores vivos, con personajes de belleza de idol. Tú eliges paleta, luz, composición y motivos; nunca pidas anime, dibujo, pintura, ilustración ni «semi-realistic» (el modelo de imagen lo lee como dibujo).
 Respondes SOLO JSON válido.`;
 }
 
@@ -292,7 +271,7 @@ Devuelve JSON:
   "direccionVisual": "paleta concreta (3-4 colores) y luz con fuentes motivadas para ESTA serie, en 3-4 frases filmables",
   "identidadMusical": "sonido de banda sonora ACTUAL de drama asiático de éxito para ESTA historia: familia instrumental concreta, textura y tempo; oscila entre tensión, emoción y triunfo épico, sin tapar el diálogo",
   "ritmoNarrativo": "cómo respira el episodio: dónde acelera, dónde deja reaccionar, cada cuánto llega el ciclo",
-  "ritmoMontaje": "cadencia de cortes: planos de acción de 4 s y de cobertura de 1,5 a 3 s; cuándo esta serie usa el extremo rápido",
+  "ritmoMontaje": "cadencia de cortes: planos cortos, de unos 3 s de media (la acción dura lo que su frase pide, hasta 6 s; la cobertura, de 1,5 a 3 s), con material nuevo en cada corte — nunca la misma composición dos veces para repartir una línea —; cuándo esta serie usa el extremo rápido",
   "motivosRecurrentes": ["objeto, gesto o encuadre que reaparece con sentido", "…", "…"],
   "reglasDeOro": ["regla causal que esta historia nunca rompe", "regla de personaje", "regla de tono", "regla de continuidad"],
   "arcoTemporada": ["etapa 1", "etapa 2", "etapa 3", "etapa 4", "etapa 5"]
@@ -390,9 +369,9 @@ export function planDelEpisodio(formulario) {
   // de 3 minutos y 30 para el episodio largo. El piloto no necesita una
   // historia completa: con ~73 palabras (unos 30 s) basta para comprobar
   // continuidad, audios, diálogos y efectos.
-  const minutos = DURACIONES.some(d => d.valor === Number(formulario.duracion)) ? Number(formulario.duracion) : 30;
+  const minutos = formulario.duracion === 0.5 ? 0.5 : formulario.duracion === 3 ? 3 : 30;
   const total = Math.round(minutos * PALABRAS_POR_MINUTO);
-  const bloques = Math.max(1, Math.round(minutos / 5));
+  const bloques = minutos === 30 ? 6 : 1;
   const porBloque = Math.round(total / bloques);
   return Array.from({ length: bloques }, (_, i) => ({ fase: faseDe(i, bloques), palabras: porBloque, ciclos: ciclosPara(porBloque) }));
 }
@@ -414,8 +393,8 @@ export function textoFase(fase, cierre) {
     ? 'CIERRE EN SUSPENSO: resuelve algo importante y termina con un gancho explícito para el episodio siguiente.'
     : 'CIERRE COMPLETO: paga el conflicto central y deja reaccionar a quienes subestimaron al protagonista.';
   return {
-    unico: `BLOQUE ÚNICO DEL EPISODIO: abre DENTRO del conflicto (visible en los primeros 15 segundos), muestra el elemento especial antes de los 30 segundos, encadena los ciclos completos pedidos y termina con el ${final}`,
-    apertura: 'BLOQUE DE APERTURA: abre DENTRO del conflicto (visible en los primeros 15 segundos) y muestra el elemento especial antes de los 30 segundos. Primera demostración, primera reacción y primera recompensa.',
+    unico: `BLOQUE ÚNICO DEL EPISODIO: abre con el GANCHO del protagonista (su premisa y su conflicto, nombrados en los primeros 15 segundos) y enseguida vuelve AL PRINCIPIO de la historia y la cuenta en orden (el origen —accidente, llegada, despertar— filmado como primeras escenas si el concepto lo trae), encadena los ciclos completos pedidos y termina con el ${final}`,
+    apertura: 'BLOQUE DE APERTURA: abre con el GANCHO del protagonista (su premisa y su conflicto, nombrados en los primeros 15 segundos) y enseguida vuelve AL PRINCIPIO de la historia y la cuenta en orden: si el concepto trae un origen (accidente, llegada, despertar), las primeras escenas lo filman tal cual. El elemento especial se nombra en el gancho y en la historia aparece cuando se gana, tras el primer conflicto. Primera demostración, primera reacción y primera recompensa.',
     temprano: 'DESARROLLO TEMPRANO: nuevas demostraciones; cada victoria aumenta recursos, estatus, poder, relaciones o información.',
     medio: 'DESARROLLO MEDIO: repite la mecánica de recompensa sin repetir el mismo hecho; los problemas crecen.',
     escalada: 'ESCALADA: vuelve quien subestimó al protagonista o aparece alguien de más estatus que mide su crecimiento.',
@@ -473,24 +452,25 @@ ${REGLAS_ESCRITURA}
 ${esEcchi(f) ? '\n' + REGLAS_ECCHI_GUION + '\n' : ''}${canon ? `\n═══ GUION YA ESCRITO (canon inmediato: continúa desde aquí, no lo repitas ni lo resumas) ═══\n${canon}\n═══ FIN DEL GUION YA ESCRITO ═══\n` : ''}
 ESCRIBE AHORA: ${textoFase(pieza.fase, f.cierre)}
 ${pieza.parte ? `Este es un TROZO (${pieza.parte}) de esa fase: escribe solo esa parte y deja la historia lista para seguir.` : ''}
-- Unas ${pieza.palabras} palabras habladas en total (diálogo, pensamiento${u.tieneSistema ? ' y Sistema' : ''}). MÍNIMO ${Math.ceil(pieza.palabras * 0.9)}: un bloque más corto se rechaza. Para llegar, escribe entre ${Math.max(1, Math.ceil(pieza.palabras / 55))} y ${Math.max(2, Math.ceil(pieza.palabras / 28))} escenas completas y cuenta las palabras antes de responder.${esApertura && u.tieneSistema ? '\n- El Sistema aparece YA en la primera escena: su primera línea ("tipo":"sistema") llega antes de las primeras 70 palabras.' : ''}
+- Unas ${pieza.palabras} palabras habladas en total (diálogo, pensamiento${u.tieneSistema ? ' y Sistema' : ''}). MÍNIMO ${Math.ceil(pieza.palabras * 0.9)}: un bloque más corto se rechaza. Para llegar, escribe entre ${Math.max(1, Math.ceil(pieza.palabras / 55))} y ${Math.max(2, Math.ceil(pieza.palabras / 28))} escenas completas y cuenta las palabras antes de responder.${esApertura && u.tieneSistema ? '\n- El Sistema se NOMBRA en el gancho, pero en la historia aparece CUANDO SE GANA: tras el primer conflicto que lo hace necesario, con sus límites escritos, nunca regalando poderes en la primera escena.' : ''}
 - Al menos ${pieza.ciclos} ciclo(s) de retención COMPLETOS (problema → solución → reacción de los demás → recompensa visible).
 - ESCENAS CORTAS (obligatorio): cada escena lleva de 25 a 55 palabras habladas (como máximo unos 20 segundos). NUNCA pases de 55 palabras en una escena: si la acción continúa en el mismo lugar, cierra la escena y abre otra en el MISMO escenario continuando exactamente donde ibas, con su propio título. Es preferible partir una escena en dos que escribir una larga. Ninguna escena vacía ni de relleno.
-- NARRACIÓN DEL PROTAGONISTA (obligatoria): al menos la mitad de las palabras habladas son del protagonista (${protagonista.id} = ${protagonista.nombre}), entre su diálogo y su pensamiento en primera persona, siempre pegadas a la acción que se ve. Los demás personajes hablan solo cuando él interactúa con ellos.${esApertura ? `\n- GANCHO DESDE EL SEGUNDO 0 (obligatorio en la apertura): la PRIMERA línea de la primera escena es del protagonista (${protagonista.id}), pensamiento o diálogo, y en una frase de un tirón cuenta su conflicto sobre la primera imagen; si abre otro personaje con el conflicto, la SEGUNDA línea es ya del protagonista. Nada de acción muda ni de música sola antes de la primera voz.` : ''}
-- RITMO (obligatorio): cada línea se dice de un tirón, con las comas mínimas y un solo punto al cerrar la idea; no partas en dos líneas cortas lo que cabe en una. En cada escena pasan 2 o 3 cosas pequeñas, ninguna acción se cuenta entera paso a paso (dos o tres pasos y al resultado), y la escena NO termina en calma: termina con un problema, una amenaza o el siguiente paso ya en marcha.
+- NARRACIÓN DEL PROTAGONISTA (obligatoria): al menos la mitad de las palabras habladas son del protagonista (${protagonista.id} = ${protagonista.nombre}), entre su diálogo y su pensamiento en primera persona, siempre pegadas a la acción que se ve. Los demás personajes hablan solo cuando él interactúa con ellos.${esApertura ? `\n- GANCHO DESDE EL SEGUNDO 0 (obligatorio en la apertura): la PRIMERA línea de la primera escena es del protagonista (${protagonista.id}), pensamiento o diálogo, y en una frase de un tirón cuenta su conflicto sobre la primera imagen; si abre otro personaje con el conflicto, la SEGUNDA línea es ya del protagonista. Nada de acción muda ni de música sola antes de la primera voz.` : ''}${esApertura ? (numero === 1 ? `\n- VUELTA AL PRINCIPIO (obligatorio en el episodio 1): tras el gancho, la historia se cuenta DESDE SU PRINCIPIO, en orden: si el concepto o la premisa traen un origen (un accidente, una llegada, un despertar, el día en que todo empezó), las primeras escenas lo cuentan tal cual; prohibido arrancar días después dando por sabido cómo se llegó ahí.` : `\n- RETOMA (obligatorio): tras el gancho, la historia sigue donde quedó el episodio anterior, sin volver a contar el origen ni reiniciar la premisa.`) : ''}
+- RITMO (obligatorio): cada línea se dice de un tirón, con las comas mínimas y un solo punto al cerrar la idea; no partas en dos líneas cortas lo que cabe en una. En cada escena pasan 2 o 3 cosas pequeñas, ninguna acción ordinaria se cuenta entera paso a paso (dos o tres pasos y al resultado) — SALVO LOS PROCESOS de la regla siguiente —, y la escena NO termina en calma: termina con un problema, una amenaza o el siguiente paso ya en marcha.
+- ESCENAS DE PROCESO (obligatorio cuando la escena construye, monta, fabrica, cocina, cura, prepara o equipa algo): la escena lleva además el campo "proceso": la lista de sus pasos clave EN ORDEN y tal como se VEN — de dónde sale cada cosa (el almacenamiento, la mochila, el lugar), sacarla, llevarla, colocarla, ajustarla y el resultado terminado (de 3 a 7 pasos cortos). Nada de saltar de «no hay nada» a «ya está terminado»: montar la tienda, equipar la cueva, cocinar, construir la empalizada, curar la herida o fabricar la herramienta se cuentan por sus pasos. En las escenas que no son de proceso, el campo "proceso" no va.
 - El pensamiento («pensamiento») es SOLO del protagonista (${protagonista.id} = ${protagonista.nombre}) y va antes de su jugada.${u.tieneSistema ? '\n- Las líneas del Sistema llevan "tipo":"sistema" y "personaje":null. Son paneles o notificaciones breves, con función propia y separada del pensamiento del protagonista.' : ''}
 - "accion" describe lo que SE VE al empezar la escena (personas, gesto, lugar) en 1 o 2 frases concretas; no se lee en voz alta.
 - Los personajes del reparto se nombran con su id. Un extra sin ficha (un soldado, un mercader) lleva "personaje":"extra" y su "nombre".
-${indice > 0 ? '- Empieza justo después de la última acción del guion ya escrito. No reinicies la premisa.' : ''}
+${indice > 0 ? '- Empieza justo después de la última acción del guion ya escrito. No reinicies la premisa. Y lo ganado en el bloque anterior SE PONE EN PELIGRO en este: el mundo responde a cada logro (la casa atrae la tormenta, el almacén atrae el frío).' : ''}
 ${indice < plan.length - 1 ? '- Este bloque NO es el final del episodio.' : ''}
 ${extra}
 
 Devuelve JSON:
 {
-  "escenas": [{"titulo": "…", "escenario": "l1", "personajes": ["c1"], "accion": "…", "lineas": [{"tipo": ${tipos}, "personaje": "c1", "texto": "lo que se oye"}]}],
+  "escenas": [{"titulo": "…", "escenario": "l1", "personajes": ["c1"], "accion": "…", "proceso": ["de dónde sale la cosa", "sacarla", "llevarla a su sitio", "colocarla y ajustarla", "el resultado terminado"], "lineas": [{"tipo": ${tipos}, "personaje": "c1", "texto": "lo que se oye"}]}],
   "ciclos": [{"problema": "…", "solucion": "…", "reaccion": "…", "recompensa": "…", "citaProblema": "6 a 20 palabras COPIADAS LITERALMENTE de las líneas", "citaReaccion": "…", "citaRecompensa": "…"}],
   "huellas": [${huellasPedidas(f).map(h => `{"de": "${h.clave}", "cita": "4 a 20 palabras COPIADAS LITERALMENTE de las líneas o de la acción donde se nota ${h.etiqueta}"}`).join(', ')}],
-  ${esApertura ? '"apertura": {"citaConflicto": "6 a 20 palabras literales del conflicto inicial", "citaElemento": "6 a 20 palabras literales donde aparece el elemento especial"},\n  ' : ''}"resumen": "2 o 3 frases con lo que pasa en este bloque"
+  ${esApertura ? '"apertura": {"citaConflicto": "6 a 20 palabras literales del conflicto inicial", "citaElemento": "6 a 20 palabras literales DEL GANCHO donde se nombra el elemento especial"},\n  ' : ''}"resumen": "2 o 3 frases con lo que pasa en este bloque"
 }
 Las citas se copian EXACTAMENTE de los textos de "lineas", en el mismo orden en que ocurren. Las de "huellas" pueden salir también de "accion".
 "huellas" demuestra que el género y CADA subgénero elegido se notan en ESTE bloque: un bloque donde alguno no se nota se rechaza.`,

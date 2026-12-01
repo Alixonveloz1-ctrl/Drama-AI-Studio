@@ -356,14 +356,15 @@ function fichaVisual(u) {
 
 function escenasParaPrompt(u, escenas) {
   const nombres = Object.fromEntries(u.personajes.map(p => [p.id, p.nombre]));
-  return escenas.map(e => {
+  return escenas.map((e, idx) => {
     const lineas = e.lineas.map(l => `${l.tipo === 'sistema' ? 'SISTEMA' : (nombres[l.personaje] || l.nombre || l.personaje)}${l.tipo === 'pensamiento' ? ' (piensa)' : ''}: ${l.texto}`).join('\n');
     const palabras = contarPalabras(textoEscena(e));
     const reparto = (e.personajes || []).map(id => `${id} = ${nombres[id] || id}`).join(', ');
+    const pasos = (e.proceso || []).map(s => String(s || '').trim()).filter(Boolean);
     return `═══ ESCENA ${e.id} — «${e.titulo}» — escenario ${e.escenario} — ${palabras} palabras (≈ ${Math.round(segundosDe(palabras))} s de audio) — MÍNIMO ${minimoPlanos(e)} planos, máximo ${maximoPlanos(e)}
 Personajes de esta escena según el guion: ${reparto || 'ver las líneas'}
 Lo que se ve al empezar: ${e.accion}
-${lineas}`;
+${lineas}${pasos.length ? `\nPROCESO EN PASOS (obligatorio filmarlos TODOS, en orden, al menos un plano por paso, y el último plano muestra el resultado terminado):\n${pasos.map((s, i) => `${i + 1}. ${s}`).join('\n')}` : ''}${idx > 0 && escenas[idx - 1].escenario !== e.escenario ? '\nLUGAR NUEVO: esta escena llega a un lugar distinto del de la escena anterior: su primer plano es general y presenta el lugar.' : ''}`;
   }).join('\n\n');
 }
 
@@ -381,6 +382,23 @@ REGLAS DEL DESGLOSE:
 - \"segundos\" de cada plano de acción (3 a 6, entero): elige según lo que el plano lleva — su ancla hablada a ritmo normal (unas 2,5 palabras por segundo) y la acción que se ve. Una frase corta con un gesto: 3 o 4. Una frase larga o una acción que se desarrolla: 5 o 6. Nunca menos de 3 ni más de 6.
 - Personajes visibles: ids exactos del reparto (o de una variante), como máximo 3 por plano.
 - Nadie mira a la cámara ni le habla al espectador: los personajes actúan dentro de la escena.
+
+CONVERSACIONES (cómo se filman, no solo quién habla):
+- Tras el plano general que abre la escena, los contraplanos son SOBRE EL HOMBRO: el hombro o la nuca desenfocados de quien escucha quedan en el borde del cuadro, y el "prompt" lo dice ("over the shoulder of Wang Hu, his blurred shoulder and the back of his head in the left edge of the frame"). Nada de retratos frontales en solitario alternados como un ping-pong: quien habla mira a su interlocutor, nunca al objetivo.
+- Escuchar también es un plano: tras una acusación, una orden o una revelación, el plano siguiente es la REACCIÓN de quien escucha, en el mismo lugar y con la misma luz.
+- Si el texto lo permite, la conversación ocurre MIENTRAS se hace algo (cocinar, cargar, caminar, trabajar), no sobre un fondo vacío.
+
+PENSAMIENTO (las líneas marcadas «(piensa)»):
+- El pensamiento suena en voz sobre la ACCIÓN: el plano anclado a una línea de pensamiento muestra al protagonista HACIENDO algo (trabajando, caminando, mirando el objeto del que piensa), nunca un primer plano frontal de su cara «pensando». Su mirada va a lo que hace o a lo que mira, jamás a la cámara.
+
+SISTEMA (los planos con texto en "sistema"):
+- El panel del Sistema NO se dibuja en la imagen: lo añade el montaje como un holograma translúcido junto al protagonista, y solo lo ve él. El plano muestra al protagonista mirando el aire junto a él, o reaccionando a lo que solo él oye.
+- PROHIBIDO dibujar el Sistema como un objeto: nada de papeles, hojas impresas, pantallas, teléfonos ni documentos que el personaje lea, sostenga o entregue. Si el Sistema «muestra un plano» (de una empalizada, de una tienda), eso es el holograma: el personaje lo mira en el aire, no en una hoja.
+
+PROCESOS (las escenas que traen "PROCESO EN PASOS" en su ficha):
+- Cada paso se filma AL MENOS en un plano, en el orden de los pasos: planos de acción cortos y seguidos (el proceso puede ir rápido, pero cada paso SE VE).
+- El ÚLTIMO plano del proceso muestra el RESULTADO TERMINADO en su sitio, en plano general o medio: la tienda montada y equipada, la cueva convertida en cuarto, el plato servido.
+- PROHIBIDO saltar del lugar vacío o de la materia prima al resultado terminado sin filmar los pasos intermedios.
 
 TRUCOS DE ENCUBRIMIENTO (obligatorios, ocultan los fallos de la IA):
 - Cuando un plano tiene movimiento complejo de manos o de cuerpo entero, córtalo antes de que el movimiento termine y pon a continuación un primer plano de reacción.
@@ -539,6 +557,9 @@ export function validarDesglose(json, escenas, universo) {
     // texto de la descripción inicial (de ahí el ancla SÍ puede ser un
     // fragmento, porque no se habla).
     const tramosFrases = new Set(escena.lineas.flatMap(l => [...tramosDeFrases(l)]));
+    // Los tramos de las líneas de PENSAMIENTO: un plano anclado a ellos se
+    // filma sobre la acción, nunca como retrato frontal del protagonista.
+    const tramosPensamiento = new Set(escena.lineas.filter(l => l.tipo === 'pensamiento').flatMap(l => [...tramosDeFrases(l)]));
     const textoAccion = normalizar(escena.accion);
     const lineasNorm = escena.lineas.map(l => normalizar(l.texto));
     let desde = 0;
@@ -564,6 +585,14 @@ export function validarDesglose(json, escenas, universo) {
       }
       if (p.prompt.length < 40) problemas.push(`${donde(i)} no tiene un prompt suficiente`);
       if (/looking at (?:the )?camera|looks at (?:the )?camera|faces the camera|addressing the viewer/i.test(p.prompt)) problemas.push(`en ${donde(i)} alguien mira a cámara`);
+      // El pensamiento se filma sobre la acción (el protagonista haciendo
+      // algo), no como retrato frontal: es un fallo de encuadre y el
+      // corrector dirigido puede arreglarlo sin rehacer la escena.
+      if (p.encuadre === 'primer_plano' && ancla && tramosPensamiento.has(ancla)) problemas.push(`el plano ${i + 1} de la escena ${escena.id} es el primer plano frontal de un pensamiento: el pensamiento se filma sobre la acción (el protagonista haciendo algo), no como retrato`);
+      // El Sistema no es un objeto: su panel es un holograma que solo ve
+      // el protagonista y lo añade el montaje; dibujarlo como un papel o
+      // una pantalla en la imagen es el fallo de la hoja impresa.
+      if (p.sistema && /sheet of paper|piece of paper|printed (?:paper|page|document)|paper (?:sheet|page)|reading (?:a|the) (?:paper|letter|document)|phone screen|computer screen|monitor screen|tablet screen/i.test(p.prompt)) problemas.push(`el plano ${i + 1} de la escena ${escena.id} dibuja el Sistema como un objeto físico (un papel o una pantalla): su panel es un holograma translúcido que solo ve el protagonista y no se dibuja en la imagen`);
       if (p.tipo === 'accion' && !p.movimiento) problemas.push(`el plano de acción ${i + 1} de la escena ${escena.id} no dice qué movimiento hace el video`);
       if (!p.encuadre) problemas.push(`${donde(i)} no dice su encuadre (general, medio, primer_plano o detalle)`);
 
@@ -597,6 +626,26 @@ export function validarDesglose(json, escenas, universo) {
       if (i > 0 && p.cambio.length < 15) problemas.push(`${donde(i)} no dice en "cambio" qué es distinto respecto al plano anterior`);
       for (const id of p.salen) actual.delete(id);
     });
+    if (!escena.planos?.length) {
+      // TOMAS GEMELAS (solo en desgloses nuevos, como la proporción): dos
+      // planos seguidos con la misma composición son un corte sin material
+      // nuevo — el fallo de repartir una línea entre dos retratos iguales.
+      for (let i = 1; i < planos.length; i++) {
+        const a = planos[i - 1], b = planos[i];
+        if (a.encuadre && a.encuadre === b.encuadre && a.tipo === b.tipo
+          && normalizar(a.prompt) === normalizar(b.prompt)
+          && a.personajes.join() === b.personajes.join()) {
+          problemas.push(`los planos ${i} y ${i + 1} de la escena ${escena.id} son gemelos (la misma composición repetida): cada corte tiene que traer material nuevo, no repartir una línea entre dos tomas iguales`);
+        }
+      }
+      // ESCENA DE PROCESO: el guion marcó los pasos; el desglose los filma
+      // TODOS, en orden, y el último plano muestra el resultado terminado.
+      const pasos = (escena.proceso || []).map(s => String(s || '').trim()).filter(Boolean);
+      if (pasos.length) {
+        if (planos.length < pasos.length) problemas.push(`la escena ${escena.id} es de proceso y trae ${pasos.length} pasos pero solo ${planos.length} planos: cada paso se filma al menos en un plano, en orden`);
+        else if (!['general', 'medio'].includes(planos[planos.length - 1].encuadre)) problemas.push(`el último plano de la escena ${escena.id} tiene que mostrar el resultado terminado del proceso en plano general o medio`);
+      }
+    }
     // Quien habla en la escena tiene que estar en ella en algún momento.
     const hablan = [...new Set(escena.lineas.filter(l => l.tipo !== 'sistema' && ids.has(l.personaje)).map(l => l.personaje))];
     const ausentes = hablan.filter(id => !algunaVez.has(id) && ![...algunaVez].some(v => (universo.variantes || []).find(x => x.id === v)?.madre === id));
@@ -623,6 +672,7 @@ export function validarDesglose(json, escenas, universo) {
 export const SISTEMA_ARTE = `Eres el DIRECTOR DE ARTE y de continuidad. Lees prompts de imagen YA ESCRITOS y los contrastas con su escenario y con el texto de la escena, para cazar fallos antes de que cuesten imágenes: atrezo imposible (un mueble que ese lugar no tiene), clima imposible (lluvia dentro de un interior), un personaje en un sitio en el que no puede estar, ropa o heridas que cambian sin motivo, alguien mirando a cámara.
 CONTINUIDAD DE PLANO A PLANO (lo que más se rompe): alguien que desaparece sin haber salido o aparece sin haber entrado; alguien que cambia de sitio sin que el texto lo mueva (estaba en la mesa y salta a la cama); un objeto que se esfuma (un cuenco roto que ya no está en el suelo); un plano que repite la postura del anterior cuando su ancla dice que ocurre una acción (cae, se levanta, empuja); dos personas que tienen que tocarse y no están a su alcance.
 No cambias la historia ni el encuadre que funciona. Solo corriges lo que está mal, y explicas por qué.
+Dos planos seguidos con la misma composición para repartir una línea (planos gemelos) ES UN FALLO: el segundo tiene que aportar un cuerpo, un objeto, una reacción o un ángulo nuevos. Y un plano que dibuja el Sistema como un papel, una hoja impresa o una pantalla ES UN FALLO: su panel es un holograma translúcido junto al protagonista que solo ve él y NO se dibuja en la imagen; se corrige quitando el objeto del prompt.
 
 EQUIPO DE LOS PERSONAJES: el mensaje trae la memoria de equipo — lo que cada personaje ya trae, con su descripción EXACTA y desde qué escena lo trae. Un prompt que dibuja uno de esos objetos como otra cosa (otra forma, otro material, una versión improvisada de palo) ES UN FALLO: corrígelo copiando la descripción exacta del objeto en el prompt (y en el estado, si ahí también sale cambiado). La palabra suelta del diálogo («arpón») nunca manda sobre el objeto establecido. VESTUARIO: el mensaje trae también el VESTUARIO FIJADO de cada personaje (prenda y color exactos, y desde qué escena). Un prompt que lo vista con otra prenda u OTRO COLOR sin que el texto de la escena lo justifique como cambio de la historia ES UN FALLO: corrígelo copiando la descripción fijada en el prompt (y en el estado, si ahí también sale cambiado).
 Y si un plano necesita un objeto que no está NI en el equipo del personaje NI en el inventario del lugar NI lo entrega el texto de la escena, NO lo corrijas inventándolo y NO lo des por bueno con una explicación: añádelo a tu JSON en un array "avisos", junto a "correcciones", con la misma forma ({"escena","plano","motivo"}), diciendo qué objeto falta y por qué no se puede resolver sin el dueño. Un aviso no lleva prompt ni estado: el dueño decide.
@@ -657,6 +707,8 @@ const RE_CAMPO = [
   { campo: 'movimiento', re: /^el plano de acción (\d+) de la escena (\S+) no dice qué movimiento/ },
   { campo: 'encuadre', re: /^el plano (\d+) de la escena (\S+) no dice su encuadre/ },
   { campo: 'encuadre', re: /^el plano (\d+) de la escena (\S+) tiene que ser general/ },
+  { campo: 'encuadre', re: /^el plano (\d+) de la escena (\S+) es el primer plano frontal de un pensamiento/ },
+  { campo: 'prompt', re: /^el plano (\d+) de la escena (\S+) dibuja el Sistema como un objeto físico/ },
 ];
 
 // Clasifica los problemas de una validación: devuelve null si hay alguno
@@ -793,10 +845,11 @@ export function partirEscena(escena) {
   while (corte < escena.lineas.length - 1 && acumulado + pesos[corte] <= total / 2) { acumulado += pesos[corte]; corte++; }
   // Las partes no cargan los planos viejos: la conservación de tomas se
   // exige sobre la escena UNIDA (la validación final de desgloseEnDosPartes
-  // recibe la escena verdadera, con sus planos).
+  // recibe la escena verdadera, con sus planos). Tampoco cargan el campo
+  // proceso: los pasos son de la escena entera y se validan al unir.
   return [
-    { ...escena, lineas: escena.lineas.slice(0, corte), planos: [] },
-    { ...escena, lineas: escena.lineas.slice(corte), planos: [] },
+    { ...escena, lineas: escena.lineas.slice(0, corte), planos: [], proceso: [] },
+    { ...escena, lineas: escena.lineas.slice(corte), planos: [], proceso: [] },
   ];
 }
 
